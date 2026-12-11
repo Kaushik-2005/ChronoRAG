@@ -1,0 +1,17 @@
+.venv/
+.tools/
+.dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+.env
+.env.*
+!.env.example
+
+# Ignore Markdown files except the root README.
+*.[mM][dD]
+!/README.md

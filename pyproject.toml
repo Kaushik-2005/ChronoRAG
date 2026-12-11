@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling==1.28.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "chronorag"
+version = "0.1.0"
+description = "Contracts for an adaptive and temporal retrieval engine"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "ruff==0.14.8", "mypy==1.19.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chronorag"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+addopts = "--strict-markers"
+markers = [
+  "integration: requires an isolated backend",
+  "network: requires network access",
+  "credentials: requires explicit credentials",
+  "paid: requires explicit spending approval",
+]
