@@ -32,9 +32,16 @@ class RecordTests(unittest.TestCase):
         self.ref = SourceRef("demo", source, revision, stable_id("chunk", revision, "0:8"))
         self.entities = (entity_id("demo", "Person", "hr:1"), entity_id("demo", "Org", "crm:1"))
         self.assertion = stable_id("assertion", revision, "extract:v1", "claim:1")
-        self.evidence = Evidence(stable_id("evidence", self.ref.chunk_id, self.assertion), self.ref,
-                                 "Original", Strategy.GRAPH, 1, Validity(self.now), self.now,
-                                 path=Path(self.entities, (self.assertion,)))
+        self.evidence = Evidence(
+            stable_id("evidence", self.ref.chunk_id, self.assertion),
+            self.ref,
+            "Original",
+            Strategy.GRAPH,
+            1,
+            Validity(self.now),
+            self.now,
+            path=Path(self.entities, (self.assertion,)),
+        )
 
     def test_wire_round_trip_and_stable_encoding(self) -> None:
         result = RetrievalResult("q1", "demo", ResultState.COMPLETE, (self.evidence,))
@@ -54,8 +61,13 @@ class RecordTests(unittest.TestCase):
 
     def test_reject_invalid_wire_inputs(self) -> None:
         payload = json.loads(dump_result(RetrievalResult("q1", "demo", ResultState.EMPTY)))
-        for change in ({"schema_version": 2}, {"schema_version": True}, {"unexpected": 1},
-                       {"evidence": {}}, {"state": "backend_failure"}):
+        for change in (
+            {"schema_version": 2},
+            {"schema_version": True},
+            {"unexpected": 1},
+            {"evidence": {}},
+            {"state": "backend_failure"},
+        ):
             with self.subTest(change=change), self.assertRaises(ContractError):
                 load_result(json.dumps(payload | change))
         for text in ('{"schema_version":1,"schema_version":1}', "[]", "NaN", "{"):
@@ -63,11 +75,15 @@ class RecordTests(unittest.TestCase):
                 load_result(text)
 
     def test_wire_rejects_bad_nested_values(self) -> None:
-        payload = json.loads(dump_result(
-            RetrievalResult("q1", "demo", ResultState.COMPLETE, (self.evidence,))
-        ))
-        for field, value in (("rank", True), ("score", float("inf")), ("strategy", "auto"),
-                             ("recorded_at", "2026-01-01T00:00:00")):
+        payload = json.loads(
+            dump_result(RetrievalResult("q1", "demo", ResultState.COMPLETE, (self.evidence,)))
+        )
+        for field, value in (
+            ("rank", True),
+            ("score", float("inf")),
+            ("strategy", "auto"),
+            ("recorded_at", "2026-01-01T00:00:00"),
+        ):
             candidate = json.loads(json.dumps(payload))
             candidate["evidence"][0][field] = value
             with self.subTest(field=field), self.assertRaises(ContractError):
@@ -80,16 +96,33 @@ class RecordTests(unittest.TestCase):
             RetrievalResult("q1", "demo", ResultState.COMPLETE, (self.evidence, self.evidence))
 
     def test_conflicting_assertions_keep_independent_provenance(self) -> None:
-        first = Assertion("demo", self.assertion, self.entities[0], "WORKS_AT", self.entities[1],
-                          (self.ref,), Validity(self.now), self.now, "extract:v1")
-        second = replace(first, id=stable_id("assertion", "claim:2"),
-                         object_id=entity_id("demo", "Org", "crm:2"))
+        first = Assertion(
+            "demo",
+            self.assertion,
+            self.entities[0],
+            "WORKS_AT",
+            self.entities[1],
+            (self.ref,),
+            Validity(self.now),
+            self.now,
+            "extract:v1",
+        )
+        second = replace(
+            first, id=stable_id("assertion", "claim:2"), object_id=entity_id("demo", "Org", "crm:2")
+        )
         self.assertNotEqual(first.id, second.id)
         self.assertEqual(first.sources, second.sources)
 
     def test_partial_write_cannot_publish(self) -> None:
-        revision = SourceRevision("demo", self.ref.source_id, self.ref.revision_id,
-                                  "retained/1", "git:1", self.now, "nfc-lf:v1")
+        revision = SourceRevision(
+            "demo",
+            self.ref.source_id,
+            self.ref.revision_id,
+            "retained/1",
+            "git:1",
+            self.now,
+            "nfc-lf:v1",
+        )
         issue = Diagnostic(ErrorCode.PARTIAL_WRITE, "graph")
         receipt = IngestionReceipt(
             revision, frozenset({"graph"}), (StoreWrite("graph", WriteState.UNKNOWN, issue),)

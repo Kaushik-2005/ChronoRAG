@@ -5,10 +5,15 @@ build-backend = "hatchling.build"
 [project]
 name = "chronorag"
 version = "0.1.0"
-description = "Contracts for an adaptive and temporal retrieval engine"
+description = "An adaptive and temporal retrieval engine"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = []
+
+[project.optional-dependencies]
+hydradb = [
+    "selfgraph==0.3.0",
+]
 
 [dependency-groups]
 dev = ["pytest==8.4.2", "ruff==0.14.8", "mypy==1.19.0"]
@@ -28,8 +33,8 @@ python_version = "3.12"
 strict = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit"]
-addopts = "--strict-markers"
+testpaths = ["tests/unit", "tests/integration"]
+addopts = "--strict-markers --import-mode=importlib"
 markers = [
   "integration: requires an isolated backend",
   "network: requires network access",

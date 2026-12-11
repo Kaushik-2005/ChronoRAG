@@ -41,7 +41,13 @@ class TemporalTests(unittest.TestCase):
         self.assertTrue(visible_at(*args, as_of=self.end, known_at=learned))
 
     def test_recorded_interval_is_also_half_open(self) -> None:
-        self.assertTrue(visible_at(Validity(self.start), self.start, self.end,
-                                   as_of=self.start, known_at=self.start))
-        self.assertFalse(visible_at(Validity(self.start), self.start, self.end,
-                                    as_of=self.start, known_at=self.end))
+        self.assertTrue(
+            visible_at(
+                Validity(self.start), self.start, self.end, as_of=self.start, known_at=self.start
+            )
+        )
+        self.assertFalse(
+            visible_at(
+                Validity(self.start), self.start, self.end, as_of=self.start, known_at=self.end
+            )
+        )

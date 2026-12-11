@@ -14,4 +14,4 @@ ChronoRAG is an adaptive and temporal retrieval-augmented generation (RAG) engin
 
 Build a reusable engine that gives AI applications relevant, traceable context from evolving information. CodeAtlas will demonstrate it on software repositories and their history.
 
-The project is in early development. Core contracts and tests exist; retrieval integrations and answer generation are not yet implemented.
+The project is in early development. Core contracts and ingestion are implemented. The ingestion lifecycle test passed against HydraDB 0.5.0. Retrieval and answer generation are planned.

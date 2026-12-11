@@ -92,16 +92,28 @@ def _encode_evidence(item: Evidence) -> dict[str, object]:
         "score": item.score,
         "path": (
             {"entity_ids": item.path.entity_ids, "assertion_ids": item.path.assertion_ids}
-            if item.path is not None else None
+            if item.path is not None
+            else None
         ),
     }
 
 
 def _decode_evidence(value: object) -> Evidence:
-    obj = _object(value, {
-        "id", "source", "text", "strategy", "rank", "validity", "recorded_at",
-        "recorded_until", "score", "path",
-    })
+    obj = _object(
+        value,
+        {
+            "id",
+            "source",
+            "text",
+            "strategy",
+            "rank",
+            "validity",
+            "recorded_at",
+            "recorded_until",
+            "score",
+            "path",
+        },
+    )
     source = _object(obj["source"], {"collection", "source_id", "revision_id", "chunk_id"})
     validity = _object(obj["validity"], {"start", "end", "original_expression"})
     expression = validity["original_expression"]
@@ -130,7 +142,8 @@ def _decode_evidence(value: object) -> Evidence:
         recorded_at=parse_timestamp(_text(obj["recorded_at"])),
         recorded_until=(
             parse_timestamp(_text(obj["recorded_until"]))
-            if obj["recorded_until"] is not None else None
+            if obj["recorded_until"] is not None
+            else None
         ),
         score=cast(float | None, score),
         path=path,
@@ -151,8 +164,9 @@ def dump_result(result: RetrievalResult) -> str:
             for item in result.diagnostics
         ],
     }
-    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
-                         allow_nan=False)
+    encoded = json.dumps(
+        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+    )
     _check_size(encoded)
     return encoded
 
@@ -164,18 +178,30 @@ def load_result(encoded: str) -> RetrievalResult:
     _check_size(encoded)
     try:
         payload: object = json.loads(encoded, object_pairs_hook=_pairs, parse_constant=_constant)
-        obj = _object(payload, {
-            "schema_version", "kind", "query_id", "collection", "state", "evidence", "diagnostics"
-        })
+        obj = _object(
+            payload,
+            {
+                "schema_version",
+                "kind",
+                "query_id",
+                "collection",
+                "state",
+                "evidence",
+                "diagnostics",
+            },
+        )
         if _integer(obj["schema_version"]) != SCHEMA_VERSION or obj["kind"] != "retrieval_result":
             raise ContractError("unsupported schema version or record kind")
         diagnostics = []
         for value in _array(obj["diagnostics"]):
             item = _object(value, {"code", "component", "retryable"})
-            diagnostics.append(Diagnostic(
-                ErrorCode(_text(item["code"])), _text(item["component"]),
-                _boolean(item["retryable"])
-            ))
+            diagnostics.append(
+                Diagnostic(
+                    ErrorCode(_text(item["code"])),
+                    _text(item["component"]),
+                    _boolean(item["retryable"]),
+                )
+            )
         return RetrievalResult(
             query_id=_text(obj["query_id"]),
             collection=_text(obj["collection"]),

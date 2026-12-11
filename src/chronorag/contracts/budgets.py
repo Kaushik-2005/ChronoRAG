@@ -33,7 +33,12 @@ class ExecutionBudget:
         ):
             raise ContractError("timeout_seconds must be finite and positive")
         for name in (
-            "max_calls", "max_candidates", "max_tokens", "max_depth", "max_nodes", "max_concurrency"
+            "max_calls",
+            "max_candidates",
+            "max_tokens",
+            "max_depth",
+            "max_nodes",
+            "max_concurrency",
         ):
             count(getattr(self, name), name, 1)
         count(self.max_retries, "max_retries")
@@ -58,9 +63,7 @@ class BudgetTracker:
     contains no await. It is not a thread-safe or cross-process quota service.
     """
 
-    def __init__(
-        self, limits: ExecutionBudget, *, clock: Callable[[], float] = monotonic
-    ) -> None:
+    def __init__(self, limits: ExecutionBudget, *, clock: Callable[[], float] = monotonic) -> None:
         self.limits = limits
         self._clock = clock
         self._deadline = clock() + limits.timeout_seconds

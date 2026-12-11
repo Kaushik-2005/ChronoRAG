@@ -39,9 +39,7 @@ class SourceStore(Protocol):
 
 
 class Extractor(Protocol):
-    async def extract(
-        self, chunks: Sequence[Chunk], budget: BudgetTracker
-    ) -> ExtractionResult: ...
+    async def extract(self, chunks: Sequence[Chunk], budget: BudgetTracker) -> ExtractionResult: ...
 
 
 class Embedder(Protocol):

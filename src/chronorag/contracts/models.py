@@ -61,7 +61,9 @@ class SourceRef:
     def __post_init__(self) -> None:
         validate_collection(self.collection)
         for name, kind in (
-            ("source_id", "source"), ("revision_id", "revision"), ("chunk_id", "chunk")
+            ("source_id", "source"),
+            ("revision_id", "revision"),
+            ("chunk_id", "chunk"),
         ):
             validate_id(getattr(self, name), kind)
 
@@ -305,9 +307,10 @@ class Capabilities:
             for strategy in self.strategies
         ):
             raise ContractError("capabilities must name concrete strategies in a frozenset")
-        if any(type(value) is not bool for value in (
-            self.validity_time, self.recorded_time, self.paths, self.cancellation
-        )):
+        if any(
+            type(value) is not bool
+            for value in (self.validity_time, self.recorded_time, self.paths, self.cancellation)
+        ):
             raise ContractError("capability flags must be boolean")
 
 
@@ -357,9 +360,9 @@ class ExtractionResult:
     warnings: tuple[ExtractionWarning, ...] = ()
 
     def __post_init__(self) -> None:
-        if not all(isinstance(items, tuple) for items in (
-            self.entities, self.assertions, self.warnings
-        )):
+        if not all(
+            isinstance(items, tuple) for items in (self.entities, self.assertions, self.warnings)
+        ):
             raise ContractError("extraction result collections must be immutable tuples")
 
 
