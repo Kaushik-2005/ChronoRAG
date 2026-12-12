@@ -10,10 +10,26 @@ readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = []
 
+[project.scripts]
+chronorag = "chronorag.cli:main"
+
 [project.optional-dependencies]
 hydradb = [
     "selfgraph==0.3.0",
 ]
+dense = [
+    "sentence-transformers==6.3.0",
+    "qdrant-client==1.20.1",
+    "torch==2.14.1",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
 
 [dependency-groups]
 dev = ["pytest==8.4.2", "ruff==0.14.8", "mypy==1.19.0"]

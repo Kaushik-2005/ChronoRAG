@@ -9,10 +9,11 @@ import json
 import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
+from hashlib import sha256
 from pathlib import Path
 
 from chronorag.contracts.budgets import BudgetTracker, Usage
-from chronorag.contracts.identity import revision_id, source_id
+from chronorag.contracts.identity import revision_id, source_id, validate_collection
 from chronorag.contracts.models import (
     Chunk,
     Diagnostic,
@@ -24,9 +25,10 @@ from chronorag.contracts.models import (
     WriteState,
 )
 from chronorag.contracts.temporal import parse_timestamp, timestamp
-from chronorag.errors import ChronoRAGError, ErrorCode
+from chronorag.errors import BudgetExceeded, ChronoRAGError, ErrorCode
 from chronorag.ingestion.preparation import NORMALIZATION_VERSION
 from chronorag.ingestion.records import PreparedRevision, decode_prepared, encode_prepared
+from chronorag.retrieval.contracts import PublishedRevision, SourceSnapshot
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sources (
@@ -246,6 +248,88 @@ class SQLiteSources:
                 (collection,),
             ).fetchall()
             return tuple(decode_prepared(row[0]) for row in rows)
+
+        return await self._run(read)
+
+    @staticmethod
+    def _snapshot_state(connection: sqlite3.Connection, collection: str) -> tuple[str, bool]:
+        rows = connection.execute(
+            "SELECT s.id,s.published,s.desired,s.deleted,r.receipt,d.state "
+            "FROM sources s LEFT JOIN revisions r ON r.id=s.desired "
+            "LEFT JOIN deletion_writes d ON d.source=s.id "
+            "WHERE s.collection=? ORDER BY s.id",
+            (collection,),
+        ).fetchall()
+        sequence = connection.execute(
+            "SELECT COALESCE(MAX(e.sequence),0) FROM publication_events e "
+            "JOIN sources s ON s.id=e.source WHERE s.collection=?",
+            (collection,),
+        ).fetchone()[0]
+        uncertain = False
+        for row in rows:
+            if row[3]:
+                uncertain |= row[5] != WriteState.COMPLETE.value
+            elif row[2] is not None:
+                uncertain |= row[1] != row[2] or not row[4]
+                if row[4]:
+                    uncertain |= any(w["state"] != "complete" for w in json.loads(row[4]))
+        payload = json.dumps([sequence, [tuple(row) for row in rows]], separators=(",", ":"))
+        return sha256(payload.encode()).hexdigest(), uncertain
+
+    async def snapshot_token(self, collection: str) -> str:
+        validate_collection(collection)
+        return await self._run(lambda connection: self._snapshot_state(connection, collection)[0])
+
+    async def snapshot(
+        self, collection: str, *, known_at: datetime, history: bool = False
+    ) -> SourceSnapshot:
+        """Read bounded published provenance in one SQLite read transaction.
+
+        Historical graph reads may resolve any revision published by known_at.
+        The graph's effective-time selection and canonical assertion filters decide
+        which facts apply. Current passage reads use only the latest publication.
+        """
+        validate_collection(collection)
+        cutoff = timestamp(known_at)
+
+        def read(connection: sqlite3.Connection) -> SourceSnapshot:
+            connection.execute("BEGIN")
+            token, uncertain = self._snapshot_state(connection, collection)
+            if history:
+                selection = (
+                    "SELECT e.revision,MIN(e.recorded_at) AS published_at "
+                    "FROM publication_events e JOIN sources s ON s.id=e.source "
+                    "WHERE s.collection=? AND e.recorded_at<=? AND e.revision IS NOT NULL "
+                    "GROUP BY e.revision"
+                )
+            else:
+                selection = (
+                    "SELECT e.revision,e.recorded_at AS published_at "
+                    "FROM publication_events e JOIN sources s ON s.id=e.source "
+                    "WHERE s.collection=? AND e.recorded_at<=? AND e.revision IS NOT NULL "
+                    "AND e.sequence=(SELECT MAX(p.sequence) FROM publication_events p "
+                    "WHERE p.source=e.source AND p.recorded_at<=?)"
+                )
+            parameters = (collection, cutoff) if history else (collection, cutoff, cutoff)
+            count, size = connection.execute(
+                "SELECT count(*),COALESCE(sum(length(r.prepared)),0) FROM ("
+                + selection
+                + ") p JOIN revisions r ON r.id=p.revision",
+                parameters,
+            ).fetchone()
+            if count > 100 or size > 20 * 1_048_576:
+                raise BudgetExceeded("source_snapshot")
+            rows = connection.execute(
+                "SELECT r.prepared,p.published_at FROM (" + selection + ") p "
+                "JOIN revisions r ON r.id=p.revision ORDER BY r.id",
+                parameters,
+            ).fetchall()
+            revisions = tuple(
+                PublishedRevision(decode_prepared(row[0]), parse_timestamp(row[1])) for row in rows
+            )
+            if sum(len(r.prepared.chunks) for r in revisions) > 5000:
+                raise BudgetExceeded("snapshot_chunks")
+            return SourceSnapshot(revisions, token, uncertain)
 
         return await self._run(read)
 

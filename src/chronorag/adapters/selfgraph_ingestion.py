@@ -14,6 +14,7 @@ from selfgraph import (
     HydraDBStore,
     ParsedDocument,
     SelfGraph,
+    normalize_rel_type,
 )
 from selfgraph import entity_id as sdk_entity_id
 from selfgraph.extraction import NERExtractor, chunk_markdown, chunk_text
@@ -131,13 +132,21 @@ class SelfGraphRegexExtractor:
 class SelfGraphHydraDBProjection:
     """Thin, write-only M2 adapter. Use one instance per collection."""
 
-    def __init__(self, *, uri: str, token: str, collection: str) -> None:
+    def __init__(
+        self,
+        *,
+        uri: str,
+        token: str,
+        collection: str,
+        canonical_time_filters: bool = False,
+    ) -> None:
         from chronorag.contracts.identity import validate_collection
 
         validate_collection(collection)
         if not token or not uri.startswith(("bolt://", "bolt+s://", "bolt+ssc://")):
             raise ContractError("an explicit Bolt URI and token are required")
         self.collection = collection
+        self.canonical_time_filters = canonical_time_filters
         self.graph = SelfGraph(
             store=HydraDBStore(
                 uri,
@@ -170,13 +179,17 @@ class SelfGraphHydraDBProjection:
             raise ContractError("projection collection does not match the source")
         if find_spec("tiktoken") is not None:
             raise ChronoRAGError(ErrorCode.UNSUPPORTED, "projection tokenizer policy changed")
-        if any(
+        if not self.canonical_time_filters and any(
             a.validity.end is not None or a.recorded_until is not None
             for a in prepared.extraction.assertions
         ):
             raise ChronoRAGError(
                 ErrorCode.UNSUPPORTED, "this write adapter cannot project closed time intervals"
             )
+        if any(
+            normalize_rel_type(a.predicate) != a.predicate for a in prepared.extraction.assertions
+        ):
+            raise ContractError("assertion predicates must use the SDK's canonical relation type")
         # SDK explicit IDs bypass name/alias merging. Keep core IDs as external IDs.
         mapping = {
             e.id: f"{sdk_entity_id(e.type, e.name).split(':', 1)[0]}:{e.id.rsplit(':', 1)[1]}"
