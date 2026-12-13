@@ -19,6 +19,7 @@ class Settings:
     token: str = field(repr=False)
     model_cache: Path = field(default_factory=lambda: Path(".dist/models").resolve())
     graph_required: bool = True
+    trace_dir: Path = field(default_factory=lambda: Path(".dist/traces").resolve())
 
     def __post_init__(self) -> None:
         validate_collection(self.collection)
@@ -57,6 +58,7 @@ def load_settings(
     environment: Mapping[str, str] | None = None,
     model_cache: str | None = None,
     require_graph: bool = True,
+    trace_dir: str | None = None,
 ) -> Settings:
     environment = os.environ if environment is None else environment
     values: dict[str, object] = {}
@@ -69,7 +71,7 @@ def load_settings(
         if set(data) != {"chronorag"} or not isinstance(data["chronorag"], dict):
             raise ContractError("configuration must contain only a chronorag table")
         values = data["chronorag"]
-        if set(values) - {"ledger", "hydradb_uri", "model_cache"}:
+        if set(values) - {"ledger", "hydradb_uri", "model_cache", "trace_dir"}:
             raise ContractError("unknown configuration key; credentials belong in the environment")
         if any(not isinstance(value, str) or not value.strip() for value in values.values()):
             raise ContractError("configuration values must be non-empty strings")
@@ -104,6 +106,15 @@ def load_settings(
         raise ContractError("model_cache must be a non-empty path")
     if uri_value is not None and not isinstance(uri_value, str):
         raise ContractError("invalid HydraDB URI")
+    trace_value: object = (
+        trace_dir
+        if trace_dir is not None
+        else environment["CHRONORAG_TRACE_DIR"]
+        if "CHRONORAG_TRACE_DIR" in environment
+        else values.get("trace_dir", ".dist/traces")
+    )
+    if not isinstance(trace_value, str) or not trace_value.strip():
+        raise ContractError("trace_dir must be a non-empty path")
     return Settings(
         collection,
         Path(ledger_value).resolve(),
@@ -111,4 +122,5 @@ def load_settings(
         environment.get("CHRONORAG_HYDRADB_TOKEN", ""),
         Path(cache_value).resolve(),
         require_graph,
+        Path(trace_value).resolve(),
     )

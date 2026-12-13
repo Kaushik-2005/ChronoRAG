@@ -83,6 +83,11 @@ def test_cli_machine_output_and_scope(configured, capsys):
         ["--collection", "demo", "--as-of", "2026-01-01"],
         ["--collection", "demo", "--from-entity", "entity:missing"],
         ["--collection", "demo", "--unknown-option"],
+        ["--collection", "demo", "--max-calls", "0"],
+        ["--collection", "demo", "--max-retries", "-1"],
+        ["--collection", "demo", "--max-nodes", "0"],
+        ["--collection", "demo", "--step-timeout", "nan"],
+        ["--collection", "demo", "--concurrency", "0"],
     ],
 )
 def test_invalid_options_do_not_reach_application(configured, capsys, options):
@@ -96,12 +101,17 @@ def test_invalid_options_do_not_reach_application(configured, capsys, options):
     assert "private-synthetic-test-token" not in captured.err
 
 
-@pytest.mark.parametrize("strategy", ["auto"])
-def test_unconfigured_strategies_are_explicitly_unsupported(capsys, strategy):
-    assert main(["retrieve", "Acme", "--collection", "demo", "--strategy", strategy]) == 4
+def test_auto_strategy_reaches_application(configured, capsys):
+    assert (
+        main(
+            ["retrieve", "Acme", "--collection", "demo", "--strategy", "auto"],
+            application_factory=App,
+        )
+        == 0
+    )
     output = capsys.readouterr()
-    assert not output.out
-    assert json.loads(output.err)["code"] == "unsupported"
+    assert not output.err
+    assert json.loads(output.out)["state"] == "empty"
 
 
 @pytest.mark.parametrize(

@@ -120,6 +120,7 @@ def test_real_local_model_vectors_and_semantic_passage_search(tmp_path, monkeypa
 @pytest.mark.network
 @pytest.mark.credentials
 def test_real_cli_dense_is_independent_and_hybrid_uses_both_branches(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CHRONORAG_TRACE_DIR", str(tmp_path / "traces"))
     cache = model_cache()
     uri = os.getenv("CHRONORAG_TEST_HYDRADB_URI")
     token = os.getenv("CHRONORAG_TEST_HYDRADB_TOKEN")

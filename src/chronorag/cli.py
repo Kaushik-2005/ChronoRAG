@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import json
+import os
 import sys
 import uuid
 from collections.abc import Callable, Sequence
@@ -53,6 +54,8 @@ class CLIApplication(Protocol):
         depth: int = 2,
         start: str | None = None,
         end: str | None = None,
+        step_timeout: float | None = None,
+        allow_fallback: bool = True,
     ) -> RetrievalResult: ...
 
     async def close(self) -> None: ...
@@ -92,8 +95,23 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--known-at", type=parse_timestamp)
             command.add_argument("--query-id", default=None)
             command.add_argument("--model-cache")
+            command.add_argument("--trace-dir")
+            command.add_argument("--step-timeout", type=float)
+            command.add_argument("--no-fallback", action="store_true")
+            for option, default in (
+                ("calls", 16),
+                ("candidates", 300),
+                ("tokens", 3000),
+                ("retries", 1),
+                ("nodes", 200),
+            ):
+                command.add_argument(f"--max-{option}", type=int, default=default)
+            command.add_argument("--concurrency", type=int, default=4)
             command.add_argument("--from-entity")
             command.add_argument("--to-entity")
+    trace = commands.add_parser("trace", allow_abbrev=False)
+    trace.add_argument("query_id")
+    trace.add_argument("--trace-dir")
     return root
 
 
@@ -137,24 +155,50 @@ async def execute(
     arguments: argparse.Namespace,
     factory: Callable[[Settings], CLIApplication],
 ) -> tuple[str, int]:
+    if arguments.command == "trace":
+        from chronorag.adapters.json_traces import JsonTraceStore
+        from chronorag.observability.traces import dump_trace
+
+        directory = (
+            arguments.trace_dir
+            if arguments.trace_dir is not None
+            else os.environ.get("CHRONORAG_TRACE_DIR", ".dist/traces")
+        )
+        if not directory.strip():
+            raise ContractError("trace_dir must be a non-empty path")
+        return dump_trace(await JsonTraceStore(Path(directory)).read(arguments.query_id)), 0
     limits = ExecutionBudget(timeout_seconds=arguments.timeout)
     query = None
     if arguments.command == "retrieve":
         if not arguments.query.strip():
             raise ContractError("query must contain non-whitespace text")
         strategy = Strategy(arguments.strategy)
-        if strategy is Strategy.AUTO:
-            raise ChronoRAGError(ErrorCode.UNSUPPORTED, "retrieval strategy is not configured")
+        limits = ExecutionBudget(
+            timeout_seconds=arguments.timeout,
+            max_calls=arguments.max_calls,
+            max_candidates=arguments.max_candidates,
+            max_tokens=arguments.max_tokens,
+            max_retries=arguments.max_retries,
+            max_nodes=arguments.max_nodes,
+            max_concurrency=arguments.concurrency,
+            max_depth=arguments.depth,
+        )
+        if arguments.step_timeout is not None:
+            ExecutionBudget(timeout_seconds=arguments.step_timeout)
         if bool(arguments.from_entity) != bool(arguments.to_entity):
             raise ContractError("provide both --from-entity and --to-entity")
-        if arguments.from_entity and strategy not in {Strategy.GRAPH, Strategy.TEMPORAL}:
+        if arguments.from_entity and strategy not in {
+            Strategy.AUTO,
+            Strategy.GRAPH,
+            Strategy.TEMPORAL,
+        }:
             raise ContractError("path endpoints require graph or temporal retrieval")
         if arguments.from_entity:
             validate_id(arguments.from_entity, "entity")
             validate_id(arguments.to_entity, "entity")
         if arguments.limit > 100:
             raise ContractError("retrieval limit cannot exceed 100")
-        if strategy is not Strategy.TEMPORAL and (
+        if strategy not in {Strategy.AUTO, Strategy.TEMPORAL} and (
             arguments.as_of is not None or arguments.known_at is not None
         ):
             raise ChronoRAGError(ErrorCode.UNSUPPORTED, "use temporal retrieval for time cutoffs")
@@ -173,21 +217,24 @@ async def execute(
         hydradb_uri=arguments.hydradb_uri,
         config_path=arguments.config,
         model_cache=getattr(arguments, "model_cache", None),
-        require_graph=query is None or query.strategy is not Strategy.DENSE,
+        require_graph=query is None or query.strategy not in {Strategy.DENSE, Strategy.AUTO},
+        trace_dir=getattr(arguments, "trace_dir", None),
     )
     application = factory(settings)
     budget = BudgetTracker(limits)
     try:
+        if query is not None:
+            result = await application.retrieve(
+                query,
+                budget,
+                depth=arguments.depth,
+                start=arguments.from_entity,
+                end=arguments.to_entity,
+                step_timeout=arguments.step_timeout,
+                allow_fallback=not arguments.no_fallback,
+            )
+            return dump_result(result), 7 if result.state is ResultState.PARTIAL else 0
         async with asyncio.timeout(budget.remaining_seconds):
-            if query is not None:
-                result = await application.retrieve(
-                    query,
-                    budget,
-                    depth=arguments.depth,
-                    start=arguments.from_entity,
-                    end=arguments.to_entity,
-                )
-                return dump_result(result), 7 if result.state is ResultState.PARTIAL else 0
             path = arguments.path.resolve()
             receipt = await application.ingest(
                 path,

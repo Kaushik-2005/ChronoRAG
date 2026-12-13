@@ -179,6 +179,7 @@ def test_hydradb_retrieval_and_temporal_boundaries(tmp_path):
 
 
 def test_cli_ingest_and_lexical_retrieve(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CHRONORAG_TRACE_DIR", str(tmp_path / "traces"))
     uri = os.getenv("CHRONORAG_TEST_HYDRADB_URI")
     token = os.getenv("CHRONORAG_TEST_HYDRADB_TOKEN")
     if not uri or not token or os.getenv("CHRONORAG_TEST_ISOLATED") != "1":

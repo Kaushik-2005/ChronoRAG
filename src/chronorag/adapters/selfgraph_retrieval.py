@@ -141,6 +141,7 @@ class SelfGraphReader:
             for index, record in enumerate(result.context_records)
             if record.kind == "relation"
         }
+        budget.reserve(Usage(nodes=len(result.subgraph.entities)))
         relations = sorted(result.subgraph.relations, key=lambda r: (order.get(r.id, 10**9), r.id))
         rows = normalize_relations(relations[:candidates], result.subgraph.entities)
         return GraphRead(rows, result.truncated or len(relations) > candidates)
@@ -174,5 +175,6 @@ class SelfGraphReader:
         entities = [result.start, *(step.entity for step in result.steps)]
         if len(result.steps) > depth or len(entities) > budget.limits.max_nodes:
             raise ContractError("backend path exceeded the result bounds")
+        budget.reserve(Usage(nodes=len({entity.id for entity in entities})))
         rows = normalize_relations([step.relation for step in result.steps], entities)
         return PathRead(tuple(core_entity_id(e) for e in entities), rows, result.truncated)

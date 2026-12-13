@@ -1,9 +1,11 @@
 """Immutable domain values. Store implementations and model providers remain external."""
 
 import math
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
+from graphlib import CycleError, TopologicalSorter
 
 from chronorag.contracts.budgets import ExecutionBudget, count
 from chronorag.contracts.identity import required_text, validate_collection, validate_id
@@ -320,28 +322,92 @@ class PlanStep:
     strategy: Strategy
     query: str
     depends_on: tuple[str, ...] = ()
+    timeout_seconds: float = 30.0
+    fallback_for: str | None = None
+    fallback_on: tuple[ErrorCode, ...] = (
+        ErrorCode.NOT_FOUND,
+        ErrorCode.UNSUPPORTED,
+        ErrorCode.TIMEOUT,
+        ErrorCode.BACKEND_FAILURE,
+    )
 
     def __post_init__(self) -> None:
         required_text(self.id, "step id")
         required_text(self.query, "step query")
+        if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", self.id) is None:
+            raise ContractError("step id must be a bounded identifier")
+        if not self.query.strip() or len(self.query.encode("utf-8")) > 65_536:
+            raise ContractError("step query is empty or too large")
+        if (
+            isinstance(self.timeout_seconds, bool)
+            or not isinstance(self.timeout_seconds, (int, float))
+            or not math.isfinite(self.timeout_seconds)
+            or self.timeout_seconds <= 0
+        ):
+            raise ContractError("step timeout must be finite and positive")
         if not isinstance(self.strategy, Strategy) or self.strategy is Strategy.AUTO:
             raise ContractError("plan step must select a concrete strategy")
         if not isinstance(self.depends_on, tuple):
             raise ContractError("step dependencies must be an immutable tuple")
         for identifier in self.depends_on:
             required_text(identifier, "dependency id")
+        if len(set(self.depends_on)) != len(self.depends_on) or self.id in self.depends_on:
+            raise ContractError("step dependencies must be unique and exclude itself")
+        if self.fallback_for is not None and self.depends_on != (self.fallback_for,):
+            raise ContractError("a fallback must depend only on its primary step")
+        if (
+            not isinstance(self.fallback_on, tuple)
+            or not self.fallback_on
+            or any(not isinstance(code, ErrorCode) for code in self.fallback_on)
+        ):
+            raise ContractError("fallback codes must be a non-empty immutable tuple")
 
 
 @dataclass(frozen=True, slots=True)
 class ExecutionPlan:
     query: Query
     steps: tuple[PlanStep, ...]
+    reason: str = "manual"
 
     def __post_init__(self) -> None:
         if not isinstance(self.steps, tuple) or not self.steps:
             raise ContractError("plan must contain steps")
-        if len(self.steps) > self.query.budget.max_calls:
-            raise ContractError("plan exceeds call budget")
+        if len(self.steps) > min(
+            32,
+            self.query.budget.max_calls,
+            self.query.budget.max_candidates,
+            self.query.budget.max_tokens,
+            self.query.budget.max_nodes,
+        ):
+            raise ContractError("plan exceeds a minimum per-step resource quota")
+        identifiers = {step.id for step in self.steps}
+        if len(identifiers) != len(self.steps):
+            raise ContractError("plan has duplicate step ids")
+        if any(not set(step.depends_on) <= identifiers for step in self.steps):
+            raise ContractError("plan references a missing dependency")
+        if (
+            sum(step.fallback_for is not None for step in self.steps)
+            > self.query.budget.max_retries
+        ):
+            raise ContractError("plan fallback count exceeds retry budget")
+        by_id = {step.id: step for step in self.steps}
+        if any(step.fallback_for and by_id[step.fallback_for].fallback_for for step in self.steps):
+            raise ContractError("fallback chains are not supported")
+        try:
+            tuple(TopologicalSorter({s.id: s.depends_on for s in self.steps}).static_order())
+        except CycleError as error:
+            raise ContractError("execution plan contains a cycle") from error
+        if self.reason not in {
+            "manual",
+            "explicit_override",
+            "temporal_cutoff",
+            "path_endpoints",
+            "relational",
+            "hybrid",
+            "lexical",
+            "semantic",
+        }:
+            raise ContractError("unknown planning reason")
 
 
 @dataclass(frozen=True, slots=True)

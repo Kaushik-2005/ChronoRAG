@@ -1,6 +1,8 @@
 """Thin local composition. Core strategies remain independent of this vendor wiring."""
 
 import asyncio
+import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -106,6 +108,88 @@ class Application:
         return await ingestion.ingest(document, budget)
 
     async def retrieve(
+        self,
+        query: Query,
+        budget: BudgetTracker,
+        *,
+        depth: int = 2,
+        start: str | None = None,
+        end: str | None = None,
+        step_timeout: float | None = None,
+        allow_fallback: bool = True,
+    ) -> RetrievalResult:
+        from chronorag.adapters.json_traces import JsonTraceStore
+        from chronorag.observability.traces import RunState, TraceRecorder
+        from chronorag.planning.executor import PlanExecutor
+        from chronorag.planning.rules import RulesPlanner
+
+        recorder = TraceRecorder(query)
+        store = JsonTraceStore(self.settings.trace_dir)
+        await store.write(recorder.trace, initial=True)
+        application = self
+
+        class Runner:
+            async def retrieve(self, query: Query, budget: BudgetTracker) -> RetrievalResult:
+                return await application._retrieve_strategy(
+                    query,
+                    budget,
+                    depth=depth,
+                    start=start,
+                    end=end,
+                )
+
+        try:
+            if query.collection != self.settings.collection:
+                raise ChronoRAGError(
+                    ErrorCode.INVALID_INPUT, "query collection differs from application"
+                )
+            if (start is None) != (end is None):
+                raise ChronoRAGError(ErrorCode.INVALID_INPUT, "provide both path endpoints")
+            if start is not None and query.strategy not in {
+                Strategy.AUTO,
+                Strategy.GRAPH,
+                Strategy.TEMPORAL,
+            }:
+                raise ChronoRAGError(
+                    ErrorCode.UNSUPPORTED, "path endpoints require graph retrieval"
+                )
+            plan = await RulesPlanner(
+                allow_fallback=allow_fallback,
+                path_requested=start is not None,
+                step_timeout=step_timeout,
+            ).plan(query, budget)
+            report = await PlanExecutor(Runner()).execute(plan, budget, recorder)
+            if report.failure is not None:
+                raise report.failure
+            assert report.result is not None
+            return report.result
+        except asyncio.CancelledError:
+            if recorder.trace.state is RunState.RUNNING:
+                recorder.finish(RunState.CANCELLED, budget.usage)
+            raise
+        except Exception as error:
+            if recorder.trace.state is RunState.RUNNING:
+                if not recorder.trace.steps:
+                    recorder.trace = replace(recorder.trace, reason="planning_failed")
+                recorder.finish(
+                    RunState.FAILED,
+                    budget.usage,
+                    (
+                        error.code
+                        if isinstance(error, ChronoRAGError)
+                        else ErrorCode.BACKEND_FAILURE,
+                    ),
+                )
+            raise
+        finally:
+            primary_error = sys.exception()
+            try:
+                await store.write(recorder.trace)
+            except Exception:
+                if primary_error is None:
+                    raise
+
+    async def _retrieve_strategy(
         self,
         query: Query,
         budget: BudgetTracker,

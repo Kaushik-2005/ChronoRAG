@@ -50,9 +50,10 @@ class Usage:
     candidates: int = 0
     tokens: int = 0
     retries: int = 0
+    nodes: int = 0
 
     def __post_init__(self) -> None:
-        for name in ("calls", "candidates", "tokens", "retries"):
+        for name in ("calls", "candidates", "tokens", "retries", "nodes"):
             count(getattr(self, name), name)
 
 
@@ -63,11 +64,24 @@ class BudgetTracker:
     contains no await. It is not a thread-safe or cross-process quota service.
     """
 
-    def __init__(self, limits: ExecutionBudget, *, clock: Callable[[], float] = monotonic) -> None:
+    def __init__(
+        self,
+        limits: ExecutionBudget,
+        *,
+        clock: Callable[[], float] = monotonic,
+        parent: "BudgetTracker | None" = None,
+    ) -> None:
         self.limits = limits
         self._clock = clock
         self._deadline = clock() + limits.timeout_seconds
         self._usage = Usage()
+        self._parent = parent
+
+    def child(self, limits: ExecutionBudget) -> "BudgetTracker":
+        for field in ExecutionBudget.__dataclass_fields__:
+            if getattr(limits, field) > getattr(self.limits, field):
+                raise ContractError("child limits cannot exceed parent limits")
+        return BudgetTracker(limits, clock=self._clock, parent=self)
 
     @property
     def usage(self) -> Usage:
@@ -75,16 +89,19 @@ class BudgetTracker:
 
     @property
     def remaining_seconds(self) -> float:
-        return max(0.0, self._deadline - self._clock())
+        own = min(self.limits.timeout_seconds, max(0.0, self._deadline - self._clock()))
+        return min(own, self._parent.remaining_seconds) if self._parent else own
 
     def reserve(self, amount: Usage) -> None:
         if self.remaining_seconds <= 0:
             raise BudgetExceeded("deadline")
         totals = {
             name: getattr(self._usage, name) + getattr(amount, name)
-            for name in ("calls", "candidates", "tokens", "retries")
+            for name in ("calls", "candidates", "tokens", "retries", "nodes")
         }
         for name, value in totals.items():
             if value > getattr(self.limits, f"max_{name}"):
                 raise BudgetExceeded(name)
+        if self._parent is not None:
+            self._parent.reserve(amount)
         self._usage = Usage(**totals)

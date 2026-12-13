@@ -14,7 +14,7 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual(tracker.usage, Usage(calls=1, tokens=10))
 
     def test_every_counted_resource(self) -> None:
-        for name in ("calls", "candidates", "tokens", "retries"):
+        for name in ("calls", "candidates", "tokens", "retries", "nodes"):
             with self.subTest(name=name):
                 limits = replace(ExecutionBudget(), **{f"max_{name}": 1})
                 tracker = BudgetTracker(limits)
