@@ -443,13 +443,21 @@ class Answer:
     def __post_init__(self) -> None:
         required_text(self.query_id, "query_id")
         required_text(self.text, "answer")
+        if len(self.text.encode("utf-8")) > 65_536:
+            raise ContractError("answer exceeds 64 KiB")
         if type(self.abstained) is not bool or not isinstance(self.evidence_ids, tuple):
             raise ContractError("invalid answer fields")
         for identifier in self.evidence_ids:
             validate_id(identifier, "evidence")
+        if len(set(self.evidence_ids)) != len(self.evidence_ids):
+            raise ContractError("answer citation identities must be unique")
         if self.abstained:
+            if self.evidence_ids:
+                raise ContractError("abstention cannot contain affirmative citations")
             if self.reason is None:
                 raise ContractError("abstention requires a reason")
             required_text(self.reason, "abstention reason")
         elif not self.evidence_ids:
             raise ContractError("an answer requires cited evidence")
+        elif self.reason is not None:
+            raise ContractError("an affirmative answer has no abstention reason")

@@ -17,6 +17,10 @@ chronorag = "chronorag.cli:main"
 hydradb = [
     "selfgraph==0.3.0",
 ]
+generation = [
+    "groq==1.7.0",
+    "tokenizers==0.23.3",
+]
 dense = [
     "sentence-transformers==6.3.0",
     "qdrant-client==1.20.1",
@@ -49,7 +53,7 @@ python_version = "3.12"
 strict = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit", "tests/integration"]
+testpaths = ["tests/unit", "tests/integration", "tests/e2e"]
 addopts = "--strict-markers --import-mode=importlib"
 markers = [
   "integration: requires an isolated backend",

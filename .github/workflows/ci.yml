@@ -1,4 +1,4 @@
-name: Core, ingestion and retrieval checks
+name: Core, ingestion, retrieval and answer checks
 on: [push, pull_request]
 
 permissions:
@@ -15,8 +15,8 @@ jobs:
           python-version: "3.12"
       - name: Require reviewed dependency lock
         run: test -f uv.lock
-      - run: uv sync --locked --extra hydradb --extra dense
-      - run: uv run --extra hydradb --extra dense ruff check .
-      - run: uv run --extra hydradb --extra dense ruff format --check .
-      - run: uv run --extra hydradb --extra dense mypy src
-      - run: uv run --extra hydradb --extra dense pytest
+      - run: uv sync --locked --extra hydradb --extra dense --extra generation
+      - run: uv run --extra hydradb --extra dense --extra generation ruff check .
+      - run: uv run --extra hydradb --extra dense --extra generation ruff format --check .
+      - run: uv run --extra hydradb --extra dense --extra generation mypy src
+      - run: uv run --extra hydradb --extra dense --extra generation pytest

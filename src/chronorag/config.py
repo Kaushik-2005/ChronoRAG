@@ -20,6 +20,7 @@ class Settings:
     model_cache: Path = field(default_factory=lambda: Path(".dist/models").resolve())
     graph_required: bool = True
     trace_dir: Path = field(default_factory=lambda: Path(".dist/traces").resolve())
+    groq_api_key: str = field(default="", repr=False)
 
     def __post_init__(self) -> None:
         validate_collection(self.collection)
@@ -123,4 +124,5 @@ def load_settings(
         Path(cache_value).resolve(),
         require_graph,
         Path(trace_value).resolve(),
+        environment.get("GROQ_API_KEY", ""),
     )

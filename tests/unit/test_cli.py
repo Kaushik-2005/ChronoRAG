@@ -1,12 +1,15 @@
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from chronorag.cli import main
 from chronorag.config import load_settings
-from chronorag.contracts.models import Diagnostic, ResultState, RetrievalResult
+from chronorag.contracts.models import Answer, Diagnostic, ResultState, RetrievalResult
 from chronorag.errors import ChronoRAGError, ContractError, ErrorCode
+from chronorag.generation.contracts import AnswerResult
+from chronorag.generation.serialization import load_answer
 
 
 class App:
@@ -26,6 +29,19 @@ class App:
             diagnostics=(Diagnostic(ErrorCode.PARTIAL_WRITE, "publication"),)
             if self.partial
             else (),
+        )
+
+    async def ask(self, query, budget, **options):
+        self.query, self.options = query, options
+        if self.failure:
+            raise ChronoRAGError(self.failure, "synthetic safe error")
+        now = datetime(2026, 1, 1, tzinfo=UTC)
+        return AnswerResult(
+            query.collection,
+            Answer(query.query_id, "Insufficient evidence.", (), True, "insufficient_evidence"),
+            ResultState.COMPLETE,
+            now,
+            now,
         )
 
     async def close(self):
@@ -188,6 +204,7 @@ def test_config_precedence_and_secret_rejection(tmp_path):
             config_path=str(config),
             environment=environment,
         )
+
     with pytest.raises(ContractError):
         load_settings(
             collection="demo",
@@ -195,3 +212,47 @@ def test_config_precedence_and_secret_rejection(tmp_path):
             hydradb_uri="bolt://user:password@host:7687",
             environment=environment,
         )
+
+
+def test_ask_defaults_and_machine_output(configured, monkeypatch, capsys):
+    apps = []
+    monkeypatch.setenv("GROQ_API_KEY", "synthetic-private-key")
+
+    def factory(settings):
+        apps.append(App(settings))
+        return apps[-1]
+
+    assert (
+        main(
+            ["ask", "Acme", "--collection", "demo", "--query-id", "answer-cli"],
+            application_factory=factory,
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+    answer = load_answer(captured.out)
+    assert not captured.err and answer.answer.abstained
+    assert apps[0].query.strategy.value == "auto" and apps[0].query.budget.max_tokens == 6000
+    assert apps[0].options["policy"].max_corrections == 1 and apps[0].closed
+    assert "synthetic-private-key" not in repr(apps[0].settings)
+    assert "synthetic-private-key" not in captured.out
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--context-tokens", "0"],
+        ["--output-tokens", "2049"],
+        ["--corrections", "3"],
+        ["--functional-predicate", ""],
+        ["--max-tokens", "0"],
+    ],
+)
+def test_invalid_ask_options_do_not_construct_a_provider(configured, capsys, options):
+    def forbidden(settings):
+        raise AssertionError("invalid ask constructed application")
+
+    assert (
+        main(["ask", "Acme", "--collection", "demo", *options], application_factory=forbidden) == 2
+    )
+    assert not capsys.readouterr().out

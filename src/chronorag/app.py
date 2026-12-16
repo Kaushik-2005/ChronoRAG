@@ -10,9 +10,11 @@ from chronorag.config import Settings
 from chronorag.contracts.budgets import BudgetTracker
 from chronorag.contracts.models import IngestionReceipt, Query, RetrievalResult, Strategy
 from chronorag.errors import ChronoRAGError, ErrorCode
+from chronorag.generation.contracts import AnswerResult, GenerationPolicy
 from chronorag.ingestion.preparation import read_document
 
 if TYPE_CHECKING:
+    from chronorag.adapters.groq_generation import GPTOSSTokenCounter, GroqCompletionProvider
     from chronorag.adapters.selfgraph_ingestion import SelfGraphHydraDBProjection
     from chronorag.ingestion.pipeline import IngestionPipeline
     from chronorag.retrieval.dense import DenseRetriever
@@ -28,6 +30,8 @@ class Application:
         self._projection: SelfGraphHydraDBProjection | None = None
         self._dense: DenseRetriever | None = None
         self._components: tuple[IngestionPipeline, LexicalRetriever, GraphRetriever] | None = None
+        self._counter: GPTOSSTokenCounter | None = None
+        self._groq: GroqCompletionProvider | None = None
 
     def _graph_components(self) -> "tuple[IngestionPipeline, LexicalRetriever, GraphRetriever]":
         if self._components is not None:
@@ -232,6 +236,153 @@ class Application:
             return await retriever.find_path(query, start, end, budget)
         return await retriever.retrieve(query, budget)
 
+    async def ask(
+        self,
+        query: Query,
+        budget: BudgetTracker,
+        *,
+        depth: int = 2,
+        start: str | None = None,
+        end: str | None = None,
+        step_timeout: float | None = None,
+        allow_fallback: bool = True,
+        policy: GenerationPolicy | None = None,
+        functional_predicates: tuple[str, ...] = (),
+    ) -> AnswerResult:
+        from chronorag.adapters.json_traces import JsonTraceStore
+        from chronorag.evidence.contracts import EvidencePolicy
+        from chronorag.evidence.processor import EvidenceProcessor
+        from chronorag.generation.cited import CitedGenerator
+        from chronorag.generation.workflow import AnswerEngine
+        from chronorag.observability.answers import AnswerRecorder
+        from chronorag.observability.traces import RunState, TraceRecorder
+        from chronorag.planning.executor import ExecutionReport, PlanExecutor
+        from chronorag.planning.rules import RulesPlanner
+
+        recorder = AnswerRecorder(query)
+        store = JsonTraceStore(self.settings.trace_dir)
+        await store.write(recorder.trace, initial=True)
+        generation_policy = policy or GenerationPolicy()
+        application = self
+
+        class Runner:
+            async def retrieve(self, query: Query, budget: BudgetTracker) -> RetrievalResult:
+                return await application._retrieve_strategy(
+                    query, budget, depth=depth, start=start, end=end
+                )
+
+        class Retrieval:
+            async def execute(self, query: Query, budget: BudgetTracker) -> ExecutionReport:
+                plan = await RulesPlanner(
+                    allow_fallback=allow_fallback,
+                    path_requested=start is not None,
+                    step_timeout=step_timeout,
+                ).plan(query, budget)
+                return await PlanExecutor(Runner()).execute(plan, budget, TraceRecorder(query))
+
+        try:
+            recorder.start("configuration")
+            if query.collection != self.settings.collection or (start is None) != (end is None):
+                raise ChronoRAGError(
+                    ErrorCode.INVALID_INPUT, "invalid answer collection or path endpoints"
+                )
+            if start is not None and query.strategy not in {
+                Strategy.AUTO,
+                Strategy.GRAPH,
+                Strategy.TEMPORAL,
+            }:
+                raise ChronoRAGError(
+                    ErrorCode.UNSUPPORTED, "path endpoints require graph retrieval"
+                )
+            try:
+                from chronorag.adapters.groq_generation import (
+                    GPTOSSTokenCounter,
+                    GroqCompletionProvider,
+                )
+            except ImportError as error:
+                raise ChronoRAGError(
+                    ErrorCode.UNSUPPORTED, "install the generation project extra"
+                ) from error
+            if not self.settings.groq_api_key.strip():
+                raise ChronoRAGError(ErrorCode.INVALID_INPUT, "set GROQ_API_KEY in the environment")
+            if self._counter is None:
+                task = asyncio.create_task(asyncio.to_thread(GPTOSSTokenCounter))
+                try:
+                    async with asyncio.timeout(budget.remaining_seconds):
+                        self._counter = await asyncio.shield(task)
+                except (TimeoutError, asyncio.CancelledError) as cancelled:
+                    try:
+                        await task
+                    finally:
+                        raise cancelled
+            if self._groq is None:
+                self._groq = GroqCompletionProvider(self.settings.groq_api_key, self._counter)
+            recorder.end(budget)
+            processor = EvidenceProcessor(
+                self.sources,
+                self._counter,
+                policy=EvidencePolicy(
+                    max_context_tokens=generation_policy.max_context_tokens,
+                    functional_predicates=frozenset(functional_predicates),
+                ),
+            )
+            generator = CitedGenerator(
+                self._groq,
+                max_output_tokens=generation_policy.max_output_tokens,
+                observe=recorder.completion,
+            )
+            return await AnswerEngine(
+                Retrieval(), self.sources, processor, generator, policy=generation_policy
+            ).run(query, budget, recorder)
+        except asyncio.CancelledError:
+            if recorder.trace.execution.state is RunState.RUNNING:
+                from chronorag.observability.traces import StepState
+
+                recorder.end(budget, StepState.CANCELLED)
+                recorder.finish(RunState.CANCELLED, budget)
+            raise
+        except Exception as error:
+            if recorder.trace.execution.state is RunState.RUNNING:
+                from chronorag.observability.traces import StepState
+
+                code = (
+                    error.code
+                    if isinstance(error, ChronoRAGError)
+                    else (
+                        ErrorCode.TIMEOUT
+                        if isinstance(error, TimeoutError)
+                        else ErrorCode.BACKEND_FAILURE
+                    )
+                )
+                recorder.end(
+                    budget,
+                    StepState.TIMED_OUT if code is ErrorCode.TIMEOUT else StepState.FAILED,
+                    error_codes=(code,),
+                )
+                recorder.finish(
+                    RunState.TIMED_OUT if code is ErrorCode.TIMEOUT else RunState.FAILED,
+                    budget,
+                    codes=(code,),
+                )
+            if isinstance(error, TimeoutError):
+                raise ChronoRAGError(ErrorCode.TIMEOUT, "answer configuration timed out") from error
+            if not isinstance(error, ChronoRAGError):
+                raise ChronoRAGError(
+                    ErrorCode.BACKEND_FAILURE, "answer configuration failed"
+                ) from error
+            raise
+        finally:
+            primary_error = sys.exception()
+            try:
+                await store.write(recorder.trace)
+            except Exception:
+                if primary_error is None:
+                    raise
+
     async def close(self) -> None:
-        if self._projection is not None:
-            await self._projection.close()
+        try:
+            if self._projection is not None:
+                await self._projection.close()
+        finally:
+            if self._groq is not None:
+                await self._groq.close()

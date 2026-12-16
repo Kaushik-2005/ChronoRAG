@@ -23,6 +23,8 @@ from chronorag.contracts.models import (
 from chronorag.contracts.serialization import dump_result
 from chronorag.contracts.temporal import TemporalQuery, parse_timestamp, timestamp
 from chronorag.errors import ChronoRAGError, ContractError, ErrorCode
+from chronorag.generation.contracts import AnswerResult, GenerationPolicy
+from chronorag.generation.serialization import dump_answer
 
 EXIT_CODES = {
     ErrorCode.INVALID_INPUT: 2,
@@ -37,6 +39,20 @@ EXIT_CODES = {
 
 
 class CLIApplication(Protocol):
+    async def ask(
+        self,
+        query: Query,
+        budget: BudgetTracker,
+        *,
+        depth: int = 2,
+        start: str | None = None,
+        end: str | None = None,
+        step_timeout: float | None = None,
+        allow_fallback: bool = True,
+        policy: GenerationPolicy | None = None,
+        functional_predicates: tuple[str, ...] = (),
+    ) -> AnswerResult: ...
+
     async def ingest(
         self,
         path: Path,
@@ -73,7 +89,7 @@ def build_application(settings: Settings) -> CLIApplication:
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="chronorag", allow_abbrev=False)
     commands = root.add_subparsers(dest="command", required=True)
-    for name in ("ingest", "retrieve"):
+    for name in ("ingest", "retrieve", "ask"):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument("--collection", required=True)
         command.add_argument("--ledger")
@@ -87,7 +103,9 @@ def parser() -> argparse.ArgumentParser:
         else:
             command.add_argument("query")
             command.add_argument(
-                "--strategy", choices=[s.value for s in Strategy], default="lexical"
+                "--strategy",
+                choices=[s.value for s in Strategy],
+                default="auto" if name == "ask" else "lexical",
             )
             command.add_argument("--limit", type=int, default=20)
             command.add_argument("--depth", type=int, choices=range(1, 5), default=2)
@@ -101,7 +119,7 @@ def parser() -> argparse.ArgumentParser:
             for option, default in (
                 ("calls", 16),
                 ("candidates", 300),
-                ("tokens", 3000),
+                ("tokens", 6000 if name == "ask" else 3000),
                 ("retries", 1),
                 ("nodes", 200),
             ):
@@ -109,6 +127,11 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--concurrency", type=int, default=4)
             command.add_argument("--from-entity")
             command.add_argument("--to-entity")
+            if name == "ask":
+                command.add_argument("--context-tokens", type=int, default=1200)
+                command.add_argument("--output-tokens", type=int, default=1024)
+                command.add_argument("--corrections", type=int, choices=range(3), default=1)
+                command.add_argument("--functional-predicate", action="append", default=[])
     trace = commands.add_parser("trace", allow_abbrev=False)
     trace.add_argument("query_id")
     trace.add_argument("--trace-dir")
@@ -156,8 +179,7 @@ async def execute(
     factory: Callable[[Settings], CLIApplication],
 ) -> tuple[str, int]:
     if arguments.command == "trace":
-        from chronorag.adapters.json_traces import JsonTraceStore
-        from chronorag.observability.traces import dump_trace
+        from chronorag.adapters.json_traces import JsonTraceStore, dump_record
 
         directory = (
             arguments.trace_dir
@@ -166,10 +188,18 @@ async def execute(
         )
         if not directory.strip():
             raise ContractError("trace_dir must be a non-empty path")
-        return dump_trace(await JsonTraceStore(Path(directory)).read(arguments.query_id)), 0
+        return dump_record(await JsonTraceStore(Path(directory)).read(arguments.query_id)), 0
     limits = ExecutionBudget(timeout_seconds=arguments.timeout)
     query = None
-    if arguments.command == "retrieve":
+    generation_policy = None
+    if arguments.command in {"retrieve", "ask"}:
+        if arguments.command == "ask":
+            from chronorag.evidence.contracts import EvidencePolicy
+
+            generation_policy = GenerationPolicy(
+                arguments.context_tokens, arguments.output_tokens, arguments.corrections
+            )
+            EvidencePolicy(functional_predicates=frozenset(arguments.functional_predicate))
         if not arguments.query.strip():
             raise ContractError("query must contain non-whitespace text")
         strategy = Strategy(arguments.strategy)
@@ -224,6 +254,19 @@ async def execute(
     budget = BudgetTracker(limits)
     try:
         if query is not None:
+            if arguments.command == "ask":
+                answer = await application.ask(
+                    query,
+                    budget,
+                    depth=arguments.depth,
+                    start=arguments.from_entity,
+                    end=arguments.to_entity,
+                    step_timeout=arguments.step_timeout,
+                    allow_fallback=not arguments.no_fallback,
+                    policy=generation_policy,
+                    functional_predicates=tuple(arguments.functional_predicate),
+                )
+                return dump_answer(answer), 7 if answer.state is ResultState.PARTIAL else 0
             result = await application.retrieve(
                 query,
                 budget,
