@@ -1,0 +1,58 @@
+# Freeze this development baseline before running it. Do not tune on the test split.
+output = "../../.dist/evaluations"
+split = "dev"
+mode = "retrieval"
+seed = 42
+repeats = 1
+k = 5
+max_seconds = 600
+
+[dataset]
+path = "../fixtures/engineering-v1.json"
+sha256 = "561ea9b6c0483aa2183fbeb4e8a6e4f2cbb519a5b5d1e23dcfdb9e754d071b8a"
+format = "chronorag"
+version = "1"
+
+[budget]
+timeout_seconds = 60
+max_calls = 32
+max_candidates = 500
+max_tokens = 10000
+max_retries = 1
+max_depth = 4
+max_nodes = 200
+max_concurrency = 4
+
+[[conditions]]
+id = "lexical"
+strategy = "lexical"
+
+[[conditions]]
+id = "dense"
+strategy = "dense"
+
+[[conditions]]
+id = "hybrid"
+strategy = "hybrid"
+
+[[conditions]]
+id = "graph"
+strategy = "graph"
+
+[[conditions]]
+id = "temporal"
+strategy = "temporal"
+
+[[conditions]]
+id = "adaptive"
+strategy = "auto"
+
+[[conditions]]
+id = "graph-depth-one"
+strategy = "graph"
+depth = 1
+
+[[conditions]]
+id = "graph-without-time"
+strategy = "graph"
+temporal_policy = "drop"

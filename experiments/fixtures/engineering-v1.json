@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "name": "engineering-v1",
+  "version": "1",
+  "license": "project-internal-fixture",
+  "source": "chronorag:engineering-v1",
+  "corpora": [{
+    "id": "engineering",
+    "annotated": true,
+    "documents": [
+      {"id": "storage", "revision": "v1", "text": "Gateway uses Redis as its cache.", "facts": [
+        {"subject": "Gateway", "predicate": "DEPENDS_ON", "object": "Redis", "valid_from": "2020-01-01T00:00:00Z", "valid_until": "2024-01-01T00:00:00Z"}
+      ]},
+      {"id": "connector", "revision": "v1", "text": "CodeAtlas calls Gateway to retrieve code context.", "facts": [
+        {"subject": "CodeAtlas", "predicate": "DEPENDS_ON", "object": "Gateway", "valid_from": "2020-01-01T00:00:00Z"}
+      ]},
+      {"id": "search", "revision": "v1", "text": "VectorSearch uses MiniLM and Qdrant for semantic retrieval.", "facts": [
+        {"subject": "VectorSearch", "predicate": "DEPENDS_ON", "object": "MiniLM", "valid_from": "2020-01-01T00:00:00Z"},
+        {"subject": "VectorSearch", "predicate": "DEPENDS_ON", "object": "Qdrant", "valid_from": "2020-01-01T00:00:00Z"}
+      ]},
+      {"id": "security", "revision": "v1", "text": "CredentialStore depends on Environment for tokens.", "facts": [
+        {"subject": "CredentialStore", "predicate": "DEPENDS_ON", "object": "Environment", "valid_from": "2020-01-01T00:00:00Z"}
+      ]},
+      {"id": "legacy", "revision": "v1", "text": "LegacyAdapter uses Redis.", "facts": [
+        {"subject": "LegacyAdapter", "predicate": "DEPENDS_ON", "object": "Redis", "valid_from": "2020-01-01T00:00:00Z"}
+      ]},
+      {"id": "cycle", "revision": "v1", "text": "CycleA links CycleB. CycleB links CycleA.", "facts": [
+        {"subject": "CycleA", "predicate": "DEPENDS_ON", "object": "CycleB", "valid_from": "2020-01-01T00:00:00Z"},
+        {"subject": "CycleB", "predicate": "DEPENDS_ON", "object": "CycleA", "valid_from": "2020-01-01T00:00:00Z"}
+      ]},
+      {"id": "storage", "revision": "v2", "text": "Gateway uses HydraDB for knowledge retrieval.", "facts": [
+        {"subject": "Gateway", "predicate": "DEPENDS_ON", "object": "HydraDB", "valid_from": "2024-01-01T00:00:00Z"}
+      ]},
+      {"id": "legacy", "revision": "deleted", "text": "", "deleted": true}
+    ]
+  }],
+  "cases": [
+    {"id": "gateway-current", "corpus": "engineering", "split": "dev", "question": "Gateway", "relevance": {"storage@v2": 2, "connector@v1": 1}, "answers": ["Gateway uses HydraDB for knowledge retrieval."], "should_abstain": false},
+    {"id": "semantic", "corpus": "engineering", "split": "dev", "question": "Which tools provide semantic vector search?", "relevance": {"search@v1": 2}, "answers": ["VectorSearch uses MiniLM and Qdrant for semantic retrieval."], "should_abstain": false},
+    {"id": "dependencies", "corpus": "engineering", "split": "dev", "question": "What does CodeAtlas depend on?", "relevance": {"connector@v1": 2, "storage@v2": 1}, "answers": ["CodeAtlas calls Gateway to retrieve code context."], "should_abstain": false},
+    {"id": "valid-history", "corpus": "engineering", "split": "dev", "question": "Gateway", "as_of": "2022-01-01T00:00:00Z", "known_after": "storage@v2", "relevance": {"storage@v1": 2}, "answers": ["Gateway uses Redis as its cache."], "should_abstain": false},
+    {"id": "recorded-history", "corpus": "engineering", "split": "dev", "question": "Gateway", "as_of": "2022-01-01T00:00:00Z", "known_after": "storage@v1", "relevance": {"storage@v1": 2}, "answers": ["Gateway uses Redis as its cache."], "should_abstain": false},
+    {"id": "unsupported-entity", "corpus": "engineering", "split": "dev", "question": "QuasarUnsupportedComponent", "relevance": {}, "should_abstain": true},
+    {"id": "deleted", "corpus": "engineering", "split": "dev", "question": "LegacyAdapter", "relevance": {}, "should_abstain": true},
+    {"id": "path", "corpus": "engineering", "split": "dev", "question": "CodeAtlas to HydraDB", "start": "CodeAtlas", "end": "HydraDB", "relevance": {"connector@v1": 2, "storage@v2": 2}, "should_abstain": false},
+    {"id": "cycle", "corpus": "engineering", "split": "dev", "question": "CycleA", "relevance": {"cycle@v1": 2}, "should_abstain": false},
+    {"id": "credential-test", "corpus": "engineering", "split": "test", "question": "What does CredentialStore use for tokens?", "relevance": {"security@v1": 2}, "should_abstain": false},
+    {"id": "historical-test", "corpus": "engineering", "split": "test", "question": "What cache did Gateway use?", "as_of": "2023-12-31T23:59:59Z", "known_after": "storage@v2", "relevance": {"storage@v1": 2}, "should_abstain": false},
+    {"id": "boundary-test", "corpus": "engineering", "split": "test", "question": "Gateway at change", "as_of": "2024-01-01T00:00:00Z", "known_after": "storage@v2", "relevance": {"storage@v2": 2}, "should_abstain": false}
+  ]
+}

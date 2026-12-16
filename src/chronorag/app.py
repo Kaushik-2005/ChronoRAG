@@ -8,7 +8,15 @@ from typing import TYPE_CHECKING
 
 from chronorag.config import Settings
 from chronorag.contracts.budgets import BudgetTracker
-from chronorag.contracts.models import IngestionReceipt, Query, RetrievalResult, Strategy
+from chronorag.contracts.interfaces import Extractor
+from chronorag.contracts.models import (
+    IngestionReceipt,
+    Query,
+    RetrievalResult,
+    SourceDocument,
+    StoreWrite,
+    Strategy,
+)
 from chronorag.errors import ChronoRAGError, ErrorCode
 from chronorag.generation.contracts import AnswerResult, GenerationPolicy
 from chronorag.ingestion.preparation import read_document
@@ -22,10 +30,22 @@ if TYPE_CHECKING:
 
 
 class Application:
-    def __init__(self, settings: Settings) -> None:
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        extractor: Extractor | None = None,
+        extraction_version: str | None = None,
+    ) -> None:
         from chronorag.adapters.sqlite_sources import SQLiteSources
 
         self.settings = settings
+        if (extractor is None) != (extraction_version is None):
+            from chronorag.errors import ContractError
+
+            raise ContractError("an injected extractor requires its version")
+        self._extractor = extractor
+        self._extraction_version = extraction_version
         self.sources = SQLiteSources(settings.ledger)
         self._projection: SelfGraphHydraDBProjection | None = None
         self._dense: DenseRetriever | None = None
@@ -66,9 +86,9 @@ class Application:
         ingestion = IngestionPipeline(
             self.sources,
             SelfGraphChunker(),
-            SelfGraphRegexExtractor(),
+            self._extractor if self._extractor is not None else SelfGraphRegexExtractor(),
             self._projection,
-            extraction_version=EXTRACTION_VERSION,
+            extraction_version=self._extraction_version or EXTRACTION_VERSION,
         )
         self._components = ingestion, lexical, graph
         return self._components
@@ -106,10 +126,23 @@ class Application:
             collection=self.settings.collection,
             revision=revision,
         )
+        return await self.ingest_document(document, budget)
+
+    async def ingest_document(
+        self, document: SourceDocument, budget: BudgetTracker
+    ) -> IngestionReceipt:
+        if document.collection != self.settings.collection:
+            raise ChronoRAGError(
+                ErrorCode.INVALID_INPUT, "source collection differs from application"
+            )
         ingestion, _, _ = self._graph_components()
         assert self._projection is not None
         await self._projection.initialize(budget)
         return await ingestion.ingest(document, budget)
+
+    async def remove_source(self, source: str, budget: BudgetTracker) -> StoreWrite:
+        ingestion, _, _ = self._graph_components()
+        return await ingestion.delete(self.settings.collection, source, budget)
 
     async def retrieve(
         self,

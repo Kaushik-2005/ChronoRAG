@@ -1,0 +1,50 @@
+# Optional. Requires GROQ_API_KEY and CHRONORAG_EVALUATION_GROQ_FREE=1.
+# This configuration was not used for the retrieval-only acceptance run.
+output = "../../.dist/evaluations"
+split = "dev"
+mode = "answer"
+seed = 42
+repeats = 1
+k = 5
+max_seconds = 600
+functional_predicates = []
+
+[dataset]
+path = "../fixtures/engineering-v1.json"
+sha256 = "561ea9b6c0483aa2183fbeb4e8a6e4f2cbb519a5b5d1e23dcfdb9e754d071b8a"
+format = "chronorag"
+version = "1"
+case_ids = ["gateway-current", "semantic", "unsupported-entity", "valid-history"]
+
+[budget]
+timeout_seconds = 60
+max_calls = 32
+max_candidates = 500
+max_tokens = 10000
+max_retries = 1
+max_depth = 4
+max_nodes = 200
+max_concurrency = 4
+
+[generation]
+max_context_tokens = 1200
+max_output_tokens = 1024
+max_corrections = 0
+
+[[conditions]]
+id = "graph-no-correction"
+strategy = "graph"
+
+[[conditions]]
+id = "graph-correction"
+strategy = "graph"
+corrections = 1
+
+[[conditions]]
+id = "adaptive-no-correction"
+strategy = "auto"
+
+[[conditions]]
+id = "adaptive-correction"
+strategy = "auto"
+corrections = 1

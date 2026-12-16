@@ -135,6 +135,8 @@ def parser() -> argparse.ArgumentParser:
     trace = commands.add_parser("trace", allow_abbrev=False)
     trace.add_argument("query_id")
     trace.add_argument("--trace-dir")
+    evaluate = commands.add_parser("evaluate", allow_abbrev=False)
+    evaluate.add_argument("--config", type=Path, required=True)
     return root
 
 
@@ -178,6 +180,26 @@ async def execute(
     arguments: argparse.Namespace,
     factory: Callable[[Settings], CLIApplication],
 ) -> tuple[str, int]:
+    if arguments.command == "evaluate":
+        from chronorag.adapters.evaluation import ApplicationBackendFactory
+        from chronorag.evaluation.config import load_config
+        from chronorag.evaluation.datasets import load_dataset
+        from chronorag.evaluation.runner import run
+
+        config = load_config(arguments.config)
+        dataset = load_dataset(config)
+        run_directory, report = await run(config, dataset, ApplicationBackendFactory())
+        return json.dumps(
+            {
+                "schema_version": 1,
+                "kind": "evaluation",
+                "directory": str(run_directory),
+                "state": report["state"],
+                "requested": report["requested"],
+                "status_counts": report["status_counts"],
+            },
+            sort_keys=True,
+        ), 0 if report["state"] == "complete" else 7
     if arguments.command == "trace":
         from chronorag.adapters.json_traces import JsonTraceStore, dump_record
 
