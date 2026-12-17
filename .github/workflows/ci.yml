@@ -1,12 +1,13 @@
-name: Core, ingestion, retrieval and answer checks
-on: [push, pull_request]
+name: Core and release verification
+on: [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
 
 jobs:
   contracts:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -20,3 +21,37 @@ jobs:
       - run: uv run --extra hydradb --extra dense --extra generation ruff format --check .
       - run: uv run --extra hydradb --extra dense --extra generation mypy src apps/codeatlas
       - run: uv run --extra hydradb --extra dense --extra generation pytest
+
+  release-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      SOURCE_DATE_EPOCH: "1704067200"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.17"
+          python-version: "3.12"
+      - run: uv build --out-dir .dist/release
+      - run: python scripts/release_check.py --artifacts .dist/release
+      - run: uv build --wheel .dist/release/chronorag-0.1.0.tar.gz --out-dir .dist/rebuilt
+      - name: Compare rebuilt wheel and smoke-test a clean installation
+        shell: python
+        run: |
+          import hashlib
+          import os
+          import subprocess
+          from pathlib import Path
+
+          wheel = next(Path('.dist/release').glob('*.whl'))
+          rebuilt = next(Path('.dist/rebuilt').glob('*.whl'))
+          assert hashlib.sha256(wheel.read_bytes()).digest() == hashlib.sha256(rebuilt.read_bytes()).digest()
+          subprocess.run(['uv', 'venv', '--python', '3.12', '.dist/release-env'], check=True)
+          interpreter = Path('.dist/release-env') / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+          subprocess.run(['uv', 'pip', 'install', '--python', str(interpreter), '--no-deps', str(wheel)], check=True)
+          subprocess.run([str(interpreter), '-I', 'scripts/release_check.py', '--smoke'], check=True)

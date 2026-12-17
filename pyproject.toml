@@ -42,6 +42,15 @@ dev = ["pytest==8.4.2", "ruff==0.14.8", "mypy==1.19.0"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/chronorag", "apps"]
 
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/chronorag", "apps/codeatlas", "apps/__init__.py",
+    "pyproject.toml", "uv.lock", "README.md",
+    "experiments/configs/smoke.toml", "experiments/configs/answers.toml",
+    "experiments/fixtures/engineering-v1.json", "experiments/profile_retrieval.py",
+    "scripts/release_check.py",
+]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
@@ -54,7 +63,7 @@ python_version = "3.12"
 strict = true
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit", "tests/integration", "tests/e2e"]
+testpaths = ["tests/unit", "tests/integration", "tests/e2e", "tests/regression"]
 addopts = "--strict-markers --import-mode=importlib"
 markers = [
   "integration: requires an isolated backend",

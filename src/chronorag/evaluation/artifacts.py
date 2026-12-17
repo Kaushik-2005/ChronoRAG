@@ -87,6 +87,11 @@ def manifest(config: EvaluationConfig, dataset: Dataset) -> dict[str, Any]:
         "embedding": (
             "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
         ),
+        "embedding_vector_cache": {
+            "capacity": 128,
+            "scope": "embedder instance; model ID and exact text SHA-256",
+            "reservations": "full validation and reservations on hits",
+        },
         "cache": (
             "local weights only; model loads lazily per corpus; Qdrant index rebuilt per query; "
             "no warmup; shuffled sequential jobs"

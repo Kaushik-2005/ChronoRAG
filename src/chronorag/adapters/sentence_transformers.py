@@ -1,6 +1,9 @@
 """Pinned CPU embeddings. Runtime reads cached weights and never downloads them."""
 
 import asyncio
+import hashlib
+import math
+from collections import OrderedDict
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -20,8 +23,12 @@ class SentenceTransformerEmbedder:
     model_id = f"{MODEL_NAME}@{MODEL_REVISION}:cpu:normalized:256:v1"
     dimensions = 384
 
-    def __init__(self, cache: Path) -> None:
+    def __init__(self, cache: Path, *, vector_cache_size: int = 128) -> None:
+        if type(vector_cache_size) is not int or not 0 <= vector_cache_size <= 128:
+            raise ContractError("embedding vector cache size must be zero through 128")
         self.cache = cache.resolve()
+        self._vector_cache_size = vector_cache_size
+        self._vectors: OrderedDict[tuple[str, str], tuple[float, ...]] = OrderedDict()
         self._model: SentenceTransformer | None = None
         self._lock = asyncio.Lock()
 
@@ -87,14 +94,35 @@ class SentenceTransformerEmbedder:
         return tuple(len(row) for row in encoded["input_ids"])
 
     def _encode(self, texts: tuple[str, ...]) -> tuple[tuple[float, ...], ...]:
-        rows = self._load().encode(
-            list(texts),
-            batch_size=16,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
-        return tuple(tuple(float(value) for value in row) for row in rows.tolist())
+        keys = [(self.model_id, hashlib.sha256(text.encode("utf-8")).hexdigest()) for text in texts]
+        missing = {
+            key: text for key, text in zip(keys, texts, strict=True) if key not in self._vectors
+        }
+        resolved = dict(self._vectors)
+        if missing:
+            rows = self._load().encode(
+                list(missing.values()),
+                batch_size=16,
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            )
+            vectors = tuple(tuple(float(value) for value in row) for row in rows.tolist())
+            if len(vectors) != len(missing) or any(
+                len(row) != self.dimensions or any(not math.isfinite(value) for value in row)
+                for row in vectors
+            ):
+                raise ContractError("local model returned invalid vectors")
+            resolved.update(zip(missing, vectors, strict=True))
+        # embed() owns the model lock and reserves the full input budget even on hits.
+        # The worker drains before cancellation releases that lock. No source/index is cached.
+        for key in keys:
+            if self._vector_cache_size:
+                self._vectors[key] = resolved[key]
+                self._vectors.move_to_end(key)
+                while len(self._vectors) > self._vector_cache_size:
+                    self._vectors.popitem(last=False)
+        return tuple(resolved[key] for key in keys)
 
     async def embed(
         self,

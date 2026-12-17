@@ -2,6 +2,8 @@
 
 ChronoRAG is an adaptive and temporal retrieval-augmented generation (RAG) engine designed to use HydraDB.
 
+Use Python 3.12 and uv. Install with `uv sync --locked --extra hydradb --extra dense --extra generation`. Run `uv run chronorag --help` or `uv run codeatlas --help`. Graph operations require a configured HydraDB server. Dense retrieval and generation require their pinned local model or tokenizer assets.
+
 ## Capabilities and goals
 
 - Search documents using keywords, semantic similarity, and graph relationships.
