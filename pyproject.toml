@@ -12,6 +12,7 @@ dependencies = []
 
 [project.scripts]
 chronorag = "chronorag.cli:main"
+codeatlas = "apps.codeatlas.__main__:main"
 
 [project.optional-dependencies]
 hydradb = [
@@ -39,7 +40,7 @@ torch = { index = "pytorch-cpu" }
 dev = ["pytest==8.4.2", "ruff==0.14.8", "mypy==1.19.0"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/chronorag"]
+packages = ["src/chronorag", "apps"]
 
 [tool.ruff]
 target-version = "py312"

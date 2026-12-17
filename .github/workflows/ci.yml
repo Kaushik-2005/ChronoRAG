@@ -18,5 +18,5 @@ jobs:
       - run: uv sync --locked --extra hydradb --extra dense --extra generation
       - run: uv run --extra hydradb --extra dense --extra generation ruff check .
       - run: uv run --extra hydradb --extra dense --extra generation ruff format --check .
-      - run: uv run --extra hydradb --extra dense --extra generation mypy src
+      - run: uv run --extra hydradb --extra dense --extra generation mypy src apps/codeatlas
       - run: uv run --extra hydradb --extra dense --extra generation pytest
