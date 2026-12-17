@@ -1,2 +1,3 @@
 # Preserve the exact bytes used by benchmark SHA-256 checks on Windows.
 experiments/fixtures/*.json text eol=lf
+experiments/fixtures/*.jsonl text eol=lf
