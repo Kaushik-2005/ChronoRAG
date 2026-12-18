@@ -1,0 +1,48 @@
+{
+  "corrections": "Post-freeze source/label/rubric changes require a new version, hashes and invalidation of affected comparisons.",
+  "definition_evidence": "Declaration-start line anchors names/lexical owners, not full multiline signatures or bodies. Import evidence covers the full import statement.",
+  "frozen_at_utc": "2026-12-17T18:35:07.076674+00:00",
+  "ingestion_config_fingerprint_policy": "canonical-json-v1",
+  "ingestion_config_path": "requests-ingestion-v1.json",
+  "ingestion_config_sha256": "246fbea565134552698a71fd7495eb84ff9a6c4e5da140883cd95bb6990cc6f2",
+  "kind": "codeatlas_extraction_protocol",
+  "label_content_sha256": "0d9e6877a8cc11d2d56ddef0578df453ff2b90ea4ff1f3c0421a8e440b2d6658",
+  "labels_path": "../fixtures/requests-extraction-v1.json",
+  "labels_sha256": "1690b8e7eddc67e7e08ef657ca29f8dfd5021e5d3513f8c7c7288da1e91d0dac",
+  "limitations": [
+    "Supported static module dependencies and definitions only; not runtime execution, inheritance, call graphs or complete dependencies outside selected scope.",
+    "Explicit unselected/dynamic import diagnostics are reported separately, not silently counted as supported facts."
+  ],
+  "review": {
+    "adjudication": "Raw and canonical scope hash policies clarified explicitly; original scope and all relation labels unchanged.",
+    "human_review": false,
+    "initial_relation_changes": 0,
+    "labels_reviewed": 113,
+    "metadata_findings": 1,
+    "module_revisions_reviewed": 10,
+    "reports": [
+      {
+        "path": ".dist/datasets/requests-tls-v1/extraction-label-review-agent.json",
+        "sha256": "97ce88b937c769e616de89c34299204214d4adbab29c90097f1e8362aaa28d5b"
+      },
+      {
+        "path": ".dist/datasets/requests-tls-v1/extraction-label-review-recheck.json",
+        "sha256": "eaf0e6003c10db5a912b35750537a7308ec7a0aa9d22790d4861076cfc7ada3e"
+      }
+    ],
+    "reviewer": "separate Codex agent /root/extraction_label_review",
+    "type": "agent",
+    "unresolved": 0
+  },
+  "schema_version": 1,
+  "scope_fingerprint_policy": "canonical-json-v1",
+  "scope_sha256": "5337710d0791d17e94077d9e518a5251538129f4fb4dcf99cd358b043062f7aa",
+  "scores_observed_at_freeze": false,
+  "scoring": "Micro exact relation identity, origin and inclusive source interval per full commit/path; unique units; tp/(tp+fp), tp/(tp+fn); zero denominator yields null, not 1. Complete supported coverage of all selected Python module revisions only.",
+  "state": "frozen_before_quality_measurement",
+  "targets": {
+    "precision_min": 0.95,
+    "recall_min": 0.85
+  },
+  "version": "requests-extraction-v1"
+}

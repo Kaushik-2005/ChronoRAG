@@ -1,0 +1,1005 @@
+{
+  "annotation_basis": "Manual source review and transcription before parser predictions or quality scoring; no M10 heldout QA loaded.",
+  "files": [
+    {
+      "commit": "88dce9d854797c05d0ff296b70e0430535ef8aaf",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/adapters.py",
+      "relations": [
+        {
+          "first_line": 33,
+          "last_line": 33,
+          "object": "src/requests/compat.py",
+          "origin": "static",
+          "predicate": "IMPORTS",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 35,
+          "last_line": 46,
+          "object": "src/requests/exceptions.py",
+          "origin": "static",
+          "predicate": "IMPORTS",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 63,
+          "last_line": 63,
+          "object": "src/requests/adapters.py:SOCKSProxyManager",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 82,
+          "last_line": 82,
+          "object": "src/requests/adapters.py:_urllib3_request_context",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 119,
+          "last_line": 119,
+          "object": "src/requests/adapters.py:BaseAdapter",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 122,
+          "last_line": 122,
+          "object": "src/requests/adapters.py:BaseAdapter.__init__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:BaseAdapter"
+        },
+        {
+          "first_line": 125,
+          "last_line": 125,
+          "object": "src/requests/adapters.py:BaseAdapter.send",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:BaseAdapter"
+        },
+        {
+          "first_line": 144,
+          "last_line": 144,
+          "object": "src/requests/adapters.py:BaseAdapter.close",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:BaseAdapter"
+        },
+        {
+          "first_line": 149,
+          "last_line": 149,
+          "object": "src/requests/adapters.py:HTTPAdapter",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 184,
+          "last_line": 184,
+          "object": "src/requests/adapters.py:HTTPAdapter.__init__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 206,
+          "last_line": 206,
+          "object": "src/requests/adapters.py:HTTPAdapter.__getstate__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 209,
+          "last_line": 209,
+          "object": "src/requests/adapters.py:HTTPAdapter.__setstate__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 222,
+          "last_line": 222,
+          "object": "src/requests/adapters.py:HTTPAdapter.init_poolmanager",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 248,
+          "last_line": 248,
+          "object": "src/requests/adapters.py:HTTPAdapter.proxy_manager_for",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 286,
+          "last_line": 286,
+          "object": "src/requests/adapters.py:HTTPAdapter.cert_verify",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 341,
+          "last_line": 341,
+          "object": "src/requests/adapters.py:HTTPAdapter.build_response",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 378,
+          "last_line": 378,
+          "object": "src/requests/adapters.py:HTTPAdapter.get_connection_with_tls_context",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 417,
+          "last_line": 417,
+          "object": "src/requests/adapters.py:HTTPAdapter.get_connection",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 458,
+          "last_line": 458,
+          "object": "src/requests/adapters.py:HTTPAdapter.close",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 468,
+          "last_line": 468,
+          "object": "src/requests/adapters.py:HTTPAdapter.request_url",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 500,
+          "last_line": 500,
+          "object": "src/requests/adapters.py:HTTPAdapter.add_headers",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 514,
+          "last_line": 514,
+          "object": "src/requests/adapters.py:HTTPAdapter.proxy_headers",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 535,
+          "last_line": 535,
+          "object": "src/requests/adapters.py:HTTPAdapter.send",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        }
+      ],
+      "source_sha256": "faa6f6ff3a0d4e7a975a7ebbca1b8d8fb0a6db3ccb6531c72974fb28fc997ebd"
+    },
+    {
+      "commit": "88dce9d854797c05d0ff296b70e0430535ef8aaf",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/compat.py",
+      "relations": [
+        {
+          "first_line": 18,
+          "last_line": 18,
+          "object": "src/requests/compat.py:_resolve_char_detection",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/compat.py"
+        }
+      ],
+      "source_sha256": "0b9c3f0cf2d2bab5cf81c75653bf1fa2b6b400f99b6245f61bcf50bc7e71ccf0"
+    },
+    {
+      "commit": "88dce9d854797c05d0ff296b70e0430535ef8aaf",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/certs.py",
+      "relations": [],
+      "source_sha256": "67d49be35d009efea35054f2b2cd23145854eb1b2df1cb442ea7f2f04bf6de0c"
+    },
+    {
+      "commit": "88dce9d854797c05d0ff296b70e0430535ef8aaf",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/exceptions.py",
+      "relations": [
+        {
+          "first_line": 9,
+          "last_line": 9,
+          "object": "src/requests/compat.py",
+          "origin": "static",
+          "predicate": "IMPORTS",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 12,
+          "last_line": 12,
+          "object": "src/requests/exceptions.py:RequestException",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 27,
+          "last_line": 27,
+          "object": "src/requests/exceptions.py:InvalidJSONError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 31,
+          "last_line": 31,
+          "object": "src/requests/exceptions.py:JSONDecodeError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 55,
+          "last_line": 55,
+          "object": "src/requests/exceptions.py:HTTPError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 59,
+          "last_line": 59,
+          "object": "src/requests/exceptions.py:ConnectionError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 63,
+          "last_line": 63,
+          "object": "src/requests/exceptions.py:ProxyError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 67,
+          "last_line": 67,
+          "object": "src/requests/exceptions.py:SSLError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 71,
+          "last_line": 71,
+          "object": "src/requests/exceptions.py:Timeout",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 80,
+          "last_line": 80,
+          "object": "src/requests/exceptions.py:ConnectTimeout",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 87,
+          "last_line": 87,
+          "object": "src/requests/exceptions.py:ReadTimeout",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 91,
+          "last_line": 91,
+          "object": "src/requests/exceptions.py:URLRequired",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 95,
+          "last_line": 95,
+          "object": "src/requests/exceptions.py:TooManyRedirects",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 99,
+          "last_line": 99,
+          "object": "src/requests/exceptions.py:MissingSchema",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 103,
+          "last_line": 103,
+          "object": "src/requests/exceptions.py:InvalidSchema",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 107,
+          "last_line": 107,
+          "object": "src/requests/exceptions.py:InvalidURL",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 111,
+          "last_line": 111,
+          "object": "src/requests/exceptions.py:InvalidHeader",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 115,
+          "last_line": 115,
+          "object": "src/requests/exceptions.py:InvalidProxyURL",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 119,
+          "last_line": 119,
+          "object": "src/requests/exceptions.py:ChunkedEncodingError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 123,
+          "last_line": 123,
+          "object": "src/requests/exceptions.py:ContentDecodingError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 127,
+          "last_line": 127,
+          "object": "src/requests/exceptions.py:StreamConsumedError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 131,
+          "last_line": 131,
+          "object": "src/requests/exceptions.py:RetryError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 135,
+          "last_line": 135,
+          "object": "src/requests/exceptions.py:UnrewindableBodyError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 142,
+          "last_line": 142,
+          "object": "src/requests/exceptions.py:RequestsWarning",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 146,
+          "last_line": 146,
+          "object": "src/requests/exceptions.py:FileModeWarning",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 150,
+          "last_line": 150,
+          "object": "src/requests/exceptions.py:RequestsDependencyWarning",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 17,
+          "last_line": 17,
+          "object": "src/requests/exceptions.py:RequestException.__init__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py:RequestException"
+        },
+        {
+          "first_line": 34,
+          "last_line": 34,
+          "object": "src/requests/exceptions.py:JSONDecodeError.__init__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py:JSONDecodeError"
+        },
+        {
+          "first_line": 44,
+          "last_line": 44,
+          "object": "src/requests/exceptions.py:JSONDecodeError.__reduce__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py:JSONDecodeError"
+        }
+      ],
+      "source_sha256": "8c93d2d545804ecf3a4a155468ba2b4e225bd52686ba83445a020225ea7e5646"
+    },
+    {
+      "commit": "88dce9d854797c05d0ff296b70e0430535ef8aaf",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/_internal_utils.py",
+      "relations": [
+        {
+          "first_line": 10,
+          "last_line": 10,
+          "object": "src/requests/compat.py",
+          "origin": "static",
+          "predicate": "IMPORTS",
+          "subject": "src/requests/_internal_utils.py"
+        },
+        {
+          "first_line": 25,
+          "last_line": 25,
+          "object": "src/requests/_internal_utils.py:to_native_string",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/_internal_utils.py"
+        },
+        {
+          "first_line": 38,
+          "last_line": 38,
+          "object": "src/requests/_internal_utils.py:unicode_is_ascii",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/_internal_utils.py"
+        }
+      ],
+      "source_sha256": "9cc4329abe21b37d93a95a3901b0ab99c24486f3d487bc57965bb2ab0b252e24"
+    },
+    {
+      "commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/adapters.py",
+      "relations": [
+        {
+          "first_line": 33,
+          "last_line": 33,
+          "object": "src/requests/compat.py",
+          "origin": "static",
+          "predicate": "IMPORTS",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 35,
+          "last_line": 46,
+          "object": "src/requests/exceptions.py",
+          "origin": "static",
+          "predicate": "IMPORTS",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 63,
+          "last_line": 63,
+          "object": "src/requests/adapters.py:SOCKSProxyManager",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 90,
+          "last_line": 90,
+          "object": "src/requests/adapters.py:_urllib3_request_context",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 137,
+          "last_line": 137,
+          "object": "src/requests/adapters.py:BaseAdapter",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 140,
+          "last_line": 140,
+          "object": "src/requests/adapters.py:BaseAdapter.__init__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:BaseAdapter"
+        },
+        {
+          "first_line": 143,
+          "last_line": 143,
+          "object": "src/requests/adapters.py:BaseAdapter.send",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:BaseAdapter"
+        },
+        {
+          "first_line": 162,
+          "last_line": 162,
+          "object": "src/requests/adapters.py:BaseAdapter.close",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:BaseAdapter"
+        },
+        {
+          "first_line": 167,
+          "last_line": 167,
+          "object": "src/requests/adapters.py:HTTPAdapter",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py"
+        },
+        {
+          "first_line": 202,
+          "last_line": 202,
+          "object": "src/requests/adapters.py:HTTPAdapter.__init__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 224,
+          "last_line": 224,
+          "object": "src/requests/adapters.py:HTTPAdapter.__getstate__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 227,
+          "last_line": 227,
+          "object": "src/requests/adapters.py:HTTPAdapter.__setstate__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 240,
+          "last_line": 240,
+          "object": "src/requests/adapters.py:HTTPAdapter.init_poolmanager",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 266,
+          "last_line": 266,
+          "object": "src/requests/adapters.py:HTTPAdapter.proxy_manager_for",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 304,
+          "last_line": 304,
+          "object": "src/requests/adapters.py:HTTPAdapter.cert_verify",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 359,
+          "last_line": 359,
+          "object": "src/requests/adapters.py:HTTPAdapter.build_response",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 396,
+          "last_line": 396,
+          "object": "src/requests/adapters.py:HTTPAdapter.build_connection_pool_key_attributes",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 446,
+          "last_line": 446,
+          "object": "src/requests/adapters.py:HTTPAdapter.get_connection_with_tls_context",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 495,
+          "last_line": 495,
+          "object": "src/requests/adapters.py:HTTPAdapter.get_connection",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 536,
+          "last_line": 536,
+          "object": "src/requests/adapters.py:HTTPAdapter.close",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 546,
+          "last_line": 546,
+          "object": "src/requests/adapters.py:HTTPAdapter.request_url",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 578,
+          "last_line": 578,
+          "object": "src/requests/adapters.py:HTTPAdapter.add_headers",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 592,
+          "last_line": 592,
+          "object": "src/requests/adapters.py:HTTPAdapter.proxy_headers",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        },
+        {
+          "first_line": 613,
+          "last_line": 613,
+          "object": "src/requests/adapters.py:HTTPAdapter.send",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/adapters.py:HTTPAdapter"
+        }
+      ],
+      "source_sha256": "28871e72c72a6a6eab78e097465e03c0fe235fc25c97cb1de7b7edd7b291d9c4"
+    },
+    {
+      "commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/compat.py",
+      "relations": [
+        {
+          "first_line": 18,
+          "last_line": 18,
+          "object": "src/requests/compat.py:_resolve_char_detection",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/compat.py"
+        }
+      ],
+      "source_sha256": "0b9c3f0cf2d2bab5cf81c75653bf1fa2b6b400f99b6245f61bcf50bc7e71ccf0"
+    },
+    {
+      "commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/certs.py",
+      "relations": [],
+      "source_sha256": "67d49be35d009efea35054f2b2cd23145854eb1b2df1cb442ea7f2f04bf6de0c"
+    },
+    {
+      "commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/exceptions.py",
+      "relations": [
+        {
+          "first_line": 9,
+          "last_line": 9,
+          "object": "src/requests/compat.py",
+          "origin": "static",
+          "predicate": "IMPORTS",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 12,
+          "last_line": 12,
+          "object": "src/requests/exceptions.py:RequestException",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 27,
+          "last_line": 27,
+          "object": "src/requests/exceptions.py:InvalidJSONError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 31,
+          "last_line": 31,
+          "object": "src/requests/exceptions.py:JSONDecodeError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 55,
+          "last_line": 55,
+          "object": "src/requests/exceptions.py:HTTPError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 59,
+          "last_line": 59,
+          "object": "src/requests/exceptions.py:ConnectionError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 63,
+          "last_line": 63,
+          "object": "src/requests/exceptions.py:ProxyError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 67,
+          "last_line": 67,
+          "object": "src/requests/exceptions.py:SSLError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 71,
+          "last_line": 71,
+          "object": "src/requests/exceptions.py:Timeout",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 80,
+          "last_line": 80,
+          "object": "src/requests/exceptions.py:ConnectTimeout",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 87,
+          "last_line": 87,
+          "object": "src/requests/exceptions.py:ReadTimeout",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 91,
+          "last_line": 91,
+          "object": "src/requests/exceptions.py:URLRequired",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 95,
+          "last_line": 95,
+          "object": "src/requests/exceptions.py:TooManyRedirects",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 99,
+          "last_line": 99,
+          "object": "src/requests/exceptions.py:MissingSchema",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 103,
+          "last_line": 103,
+          "object": "src/requests/exceptions.py:InvalidSchema",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 107,
+          "last_line": 107,
+          "object": "src/requests/exceptions.py:InvalidURL",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 111,
+          "last_line": 111,
+          "object": "src/requests/exceptions.py:InvalidHeader",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 115,
+          "last_line": 115,
+          "object": "src/requests/exceptions.py:InvalidProxyURL",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 119,
+          "last_line": 119,
+          "object": "src/requests/exceptions.py:ChunkedEncodingError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 123,
+          "last_line": 123,
+          "object": "src/requests/exceptions.py:ContentDecodingError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 127,
+          "last_line": 127,
+          "object": "src/requests/exceptions.py:StreamConsumedError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 131,
+          "last_line": 131,
+          "object": "src/requests/exceptions.py:RetryError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 135,
+          "last_line": 135,
+          "object": "src/requests/exceptions.py:UnrewindableBodyError",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 142,
+          "last_line": 142,
+          "object": "src/requests/exceptions.py:RequestsWarning",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 146,
+          "last_line": 146,
+          "object": "src/requests/exceptions.py:FileModeWarning",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 150,
+          "last_line": 150,
+          "object": "src/requests/exceptions.py:RequestsDependencyWarning",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py"
+        },
+        {
+          "first_line": 17,
+          "last_line": 17,
+          "object": "src/requests/exceptions.py:RequestException.__init__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py:RequestException"
+        },
+        {
+          "first_line": 34,
+          "last_line": 34,
+          "object": "src/requests/exceptions.py:JSONDecodeError.__init__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py:JSONDecodeError"
+        },
+        {
+          "first_line": 44,
+          "last_line": 44,
+          "object": "src/requests/exceptions.py:JSONDecodeError.__reduce__",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/exceptions.py:JSONDecodeError"
+        }
+      ],
+      "source_sha256": "8c93d2d545804ecf3a4a155468ba2b4e225bd52686ba83445a020225ea7e5646"
+    },
+    {
+      "commit": "0e322af87745eff34caffe4df68456ebc20d9068",
+      "coverage": "complete supported IMPORTS/DEFINES observations in this selected module",
+      "path": "src/requests/_internal_utils.py",
+      "relations": [
+        {
+          "first_line": 10,
+          "last_line": 10,
+          "object": "src/requests/compat.py",
+          "origin": "static",
+          "predicate": "IMPORTS",
+          "subject": "src/requests/_internal_utils.py"
+        },
+        {
+          "first_line": 25,
+          "last_line": 25,
+          "object": "src/requests/_internal_utils.py:to_native_string",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/_internal_utils.py"
+        },
+        {
+          "first_line": 38,
+          "last_line": 38,
+          "object": "src/requests/_internal_utils.py:unicode_is_ascii",
+          "origin": "static",
+          "predicate": "DEFINES",
+          "subject": "src/requests/_internal_utils.py"
+        }
+      ],
+      "source_sha256": "9cc4329abe21b37d93a95a3901b0ab99c24486f3d487bc57965bb2ab0b252e24"
+    }
+  ],
+  "frozen_at_utc": "2026-12-17T18:35:07.076674+00:00",
+  "kind": "codeatlas_extraction_labels",
+  "limitations": [
+    "Supported static module dependencies and definitions only; not runtime execution, inheritance, call graphs or complete dependencies outside selected scope.",
+    "Explicit unselected/dynamic import diagnostics are reported separately, not silently counted as supported facts."
+  ],
+  "review_status": "accepted",
+  "review_type": "independent agent source review; not human or blind gold",
+  "reviewed_by": "separate Codex agent /root/extraction_label_review",
+  "schema_version": 1,
+  "scope_fingerprint_policy": "canonical-json-v1",
+  "scope_sha256": "5337710d0791d17e94077d9e518a5251538129f4fb4dcf99cd358b043062f7aa",
+  "targets": {
+    "precision_min": 0.95,
+    "recall_min": 0.85
+  },
+  "unit": "unique subject/predicate/object/origin with exact source line interval, per full commit/path",
+  "version": "requests-extraction-v1"
+}

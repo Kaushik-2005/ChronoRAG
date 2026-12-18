@@ -53,8 +53,9 @@ def identity(collection: str, repository_id: str, name: str) -> str:
 
 
 class CodeExtractor:
-    def __init__(self, repository_id: str) -> None:
+    def __init__(self, repository_id: str, *, version: str = VERSION) -> None:
         self.repository_id = repository_id
+        self.version = version
         self.facts: tuple[Relation, ...] = ()
         self.validity = Validity()
 
@@ -73,7 +74,7 @@ class CodeExtractor:
             left, right = (
                 identity(ref.collection, self.repository_id, n) for n in (fact.left, fact.right)
             )
-            aid = assertion_id(ref, VERSION, left, fact.predicate, right, self.validity)
+            aid = assertion_id(ref, self.version, left, fact.predicate, right, self.validity)
             assertions[aid] = Assertion(
                 ref.collection,
                 aid,
@@ -83,6 +84,6 @@ class CodeExtractor:
                 (ref,),
                 self.validity,
                 datetime.now(UTC),
-                VERSION,
+                self.version,
             )
         return ExtractionResult(tuple(entities.values()), tuple(assertions.values()))

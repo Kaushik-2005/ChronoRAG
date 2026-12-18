@@ -228,6 +228,15 @@ async def question(
     catalog = json.loads(raw)
     if catalog["collection"] != settings.collection:
         raise ContractError("CodeAtlas catalog collection mismatch")
+    if catalog.get("kind") == "codeatlas_scope_catalog" and catalog["owner"]["ledger"] != str(
+        settings.ledger.resolve()
+    ):
+        raise ContractError("scope catalog ledger ownership mismatch")
+    if (
+        catalog.get("kind") == "codeatlas_scope_catalog"
+        and catalog["owner"].get("backend_uri") != settings.hydradb_uri
+    ):
+        raise ContractError("scope catalog backend ownership mismatch")
     if catalog.get("state") != "complete":
         raise ContractError("CodeAtlas ingestion did not complete; use a fresh run namespace")
     if any(not name.strip() or len(name) > 256 for name in (start, end)):
@@ -254,6 +263,15 @@ async def question(
         )
         citations = []
         for evidence in result.evidence:
+            if catalog.get("kind") == "codeatlas_scope_catalog":
+                from .scope_ingestion import resolve_citation
+
+                citations.append(
+                    await resolve_citation(
+                        app.sources, directory, catalog, evidence.source, evidence.id, evidence.text
+                    )
+                )
+                continue
             chunk = await app.sources.resolve(evidence.source, BudgetTracker(limits()))
             source = catalog["sources"][evidence.source.revision_id]
             if re.fullmatch(r"[0-9a-f]{64}\.txt", source["retained"]) is None:
@@ -293,7 +311,10 @@ async def question(
             "state": result.state.value,
             "abstained": not bool(citations),
             "interpretation": (
-                "static or declared relationship path; possible change impact, "
+                "static observations or qualified module candidates; "
+                "no verified runtime execution or causality"
+                if catalog.get("kind") == "codeatlas_scope_catalog"
+                else "static or declared relationship path; possible change impact, "
                 "not runtime causality"
             ),
             "citations": citations,

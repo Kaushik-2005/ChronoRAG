@@ -21,7 +21,13 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     fixture = commands.add_parser("fixture", allow_abbrev=False)
     fixture.add_argument("directory", type=Path)
-    for name in ("ingest", "query"):
+    for name in ("scope-check", "extraction-check"):
+        check = commands.add_parser(name, allow_abbrev=False)
+        check.add_argument("--config", required=True, type=Path)
+        check.add_argument("--model-cache", type=Path, default=Path(".dist/models"))
+        if name == "extraction-check":
+            check.add_argument("--protocol", required=True, type=Path)
+    for name in ("ingest", "ingest-scope", "query"):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument("--collection", required=True)
         command.add_argument("--ledger", required=True)
@@ -29,6 +35,9 @@ def main(argv: list[str] | None = None) -> int:
         command.add_argument("--trace-dir", required=True)
         if name == "ingest":
             command.add_argument("--manifest", required=True, type=Path)
+        elif name == "ingest-scope":
+            command.add_argument("--config", required=True, type=Path)
+            command.add_argument("--model-cache")
         else:
             command.add_argument("--from-resource", required=True)
             command.add_argument("--to-resource", required=True)
@@ -38,17 +47,57 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "fixture":
             print(json.dumps({"schema_version": 1, "manifest": str(create(args.directory))}))
             return 0
+        if args.command in {"scope-check", "extraction-check"}:
+            from .scope_ingestion import plan_summary, preflight
+
+            plan = asyncio.run(preflight(args.config, args.model_cache))
+            if args.command == "extraction-check":
+                from .assessment import assess
+                from .scope import read_json, sha256
+
+                protocol = read_json(args.protocol)
+                if (
+                    protocol.get("kind") != "codeatlas_extraction_protocol"
+                    or protocol.get("state") != "frozen_before_quality_measurement"
+                    or sha256(
+                        json.dumps(
+                            read_json(args.config), sort_keys=True, separators=(",", ":")
+                        ).encode()
+                    )
+                    != protocol["ingestion_config_sha256"]
+                ):
+                    raise ContractError(
+                        "extraction protocol or ingestion config fingerprint differs"
+                    )
+                report = assess(
+                    plan,
+                    args.protocol.resolve().parent / protocol["labels_path"],
+                    expected_sha256=protocol["labels_sha256"],
+                )
+            else:
+                report = plan_summary(plan)
+            print(json.dumps(report, sort_keys=True))
+            return 0
         settings = load_settings(
             collection=args.collection,
             ledger=args.ledger,
             hydradb_uri=None,
             trace_dir=args.trace_dir,
             require_graph=True,
+            model_cache=args.model_cache if args.command == "ingest-scope" else None,
         )
         if args.command == "ingest":
             result = asyncio.run(
                 ingest(load_manifest(args.manifest), settings, args.catalog.resolve())
             )
+        elif args.command == "ingest-scope":
+            from .scope_ingestion import preflight, publish
+
+            async def scoped() -> dict[str, object]:
+                plan = await preflight(args.config, settings.model_cache)
+                return await publish(plan, settings, args.catalog.resolve())
+
+            result = asyncio.run(scoped())
         else:
             result = asyncio.run(
                 question(
