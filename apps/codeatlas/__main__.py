@@ -21,6 +21,15 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     fixture = commands.add_parser("fixture", allow_abbrev=False)
     fixture.add_argument("directory", type=Path)
+    for name in ("answer-check", "answer-run", "answer-review"):
+        command = commands.add_parser(name, allow_abbrev=False)
+        command.add_argument("--config", required=True, type=Path)
+        command.add_argument("--root", type=Path, default=Path.cwd())
+        if name == "answer-run":
+            command.add_argument("--output", required=True, type=Path)
+        if name == "answer-review":
+            command.add_argument("--run", required=True, type=Path)
+            command.add_argument("--reviews", required=True, type=Path)
     for name in ("scope-check", "extraction-check"):
         check = commands.add_parser(name, allow_abbrev=False)
         check.add_argument("--config", required=True, type=Path)
@@ -47,6 +56,25 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "fixture":
             print(json.dumps({"schema_version": 1, "manifest": str(create(args.directory))}))
             return 0
+        if args.command in {"answer-check", "answer-run", "answer-review"}:
+            from .answer_config import load
+            from .answer_runs import check as answer_check
+            from .answer_runs import review, run
+
+            if args.command == "answer-check":
+                report = answer_check(args.config, args.root)
+            elif args.command == "answer-run":
+                report = asyncio.run(run(load(args.config, args.root), args.output.resolve()))
+            else:
+                report = review(load(args.config, args.root), args.run.resolve(), args.reviews)
+            print(json.dumps(report, sort_keys=True))
+            if report.get("state") == "cancelled":
+                return 130
+            return (
+                7
+                if report.get("state") in {"batch_deadline", "stopped_after_error", "cancelled"}
+                else 0
+            )
         if args.command in {"scope-check", "extraction-check"}:
             from .scope_ingestion import plan_summary, preflight
 

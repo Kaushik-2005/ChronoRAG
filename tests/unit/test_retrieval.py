@@ -168,6 +168,38 @@ def test_stale_passage_is_partial_and_not_exposed(tmp_path):
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("change", ["trim", "interior", "substring", "wrong-source"])
+def test_passage_whitespace_compatibility_keeps_exact_canonical_provenance(tmp_path, change):
+    async def run():
+        ledger = SQLiteSources(tmp_path / "sources.sqlite3", clock=lambda: NOW)
+        prepared = await publish(ledger, text="  Ann uses Acme.\n\n")
+        reader = Reader(prepared)
+        text = prepared.text.strip()
+        source = prepared.revision.source_id
+        if change == "interior":
+            text = text.replace("uses", "USED")
+        elif change == "substring":
+            text = "uses Acme."
+        elif change == "wrong-source":
+            source = stable_id("source", "other")
+        reader.hits = (PassageHit(source, text, 1),)
+        query = Query("whitespace", "demo", "Acme", Strategy.LEXICAL)
+        result = await LexicalRetriever(ledger, reader, clock=lambda: NOW).retrieve(
+            query, budget(query)
+        )
+        if change == "trim":
+            assert result.state is ResultState.COMPLETE
+            assert result.evidence[0].text == prepared.chunks[0].text
+            assert result.evidence[0].source == prepared.chunks[0].source
+            assert result.evidence[0].id == stable_id(
+                "evidence", prepared.chunks[0].source.chunk_id, "passage"
+            )
+        else:
+            assert result.state is ResultState.PARTIAL and not result.evidence
+
+    asyncio.run(run())
+
+
 def test_conflicting_objects_are_returned_with_separate_assertion_provenance(tmp_path):
     async def run():
         ledger = SQLiteSources(tmp_path / "sources.sqlite3", clock=lambda: NOW)

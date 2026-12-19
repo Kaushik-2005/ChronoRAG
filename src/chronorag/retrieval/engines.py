@@ -195,7 +195,10 @@ class LexicalRetriever:
                             for revision in snapshot.revisions
                             if revision.prepared.revision.source_id == hit.source_id
                             for chunk in revision.prepared.chunks
-                            if chunk.text == hit.text
+                            # SelfGraph 0.3.0 passage output can omit surrounding
+                            # ASCII whitespace. Bind to the same source and the
+                            # whole retained chunk; never accept an inner substring.
+                            if chunk.text == hit.text or chunk.text.strip(" \t\r\n\f\v") == hit.text
                         ),
                         key=lambda item: item[0].source.chunk_id,
                     )

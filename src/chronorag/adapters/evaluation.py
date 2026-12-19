@@ -25,7 +25,8 @@ from chronorag.contracts.models import (
 )
 from chronorag.errors import ChronoRAGError, ContractError, ErrorCode
 from chronorag.evaluation.contracts import Condition, Corpus, EvaluationConfig, Fact, PreparedCorpus
-from chronorag.generation.contracts import AnswerResult
+from chronorag.evidence.contracts import TokenCounter
+from chronorag.generation.contracts import AnswerResult, CompletionProvider
 from chronorag.ingestion.preparation import assertion_id
 from chronorag.observability.answers import AnswerTrace
 from chronorag.observability.traces import ExecutionTrace
@@ -137,6 +138,17 @@ class ApplicationBackend:
 
 
 class ApplicationBackendFactory:
+    def __init__(
+        self,
+        *,
+        completion_provider: CompletionProvider | None = None,
+        token_counter: TokenCounter | None = None,
+    ) -> None:
+        if (completion_provider is None) != (token_counter is None):
+            raise ContractError("an evaluation provider requires its token counter")
+        self.completion_provider = completion_provider
+        self.token_counter = token_counter
+
     async def create(
         self, corpus: Corpus, directory: Path, config: EvaluationConfig
     ) -> ApplicationBackend:
@@ -162,6 +174,8 @@ class ApplicationBackendFactory:
             settings,
             extractor=extractor,
             extraction_version=EXTRACTION_VERSION if extractor else None,
+            completion_provider=self.completion_provider,
+            token_counter=self.token_counter,
         )
         revisions, checkpoints = [], []
         try:

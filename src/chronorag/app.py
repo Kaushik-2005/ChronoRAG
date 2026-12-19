@@ -22,8 +22,10 @@ from chronorag.generation.contracts import AnswerResult, GenerationPolicy
 from chronorag.ingestion.preparation import read_document
 
 if TYPE_CHECKING:
-    from chronorag.adapters.groq_generation import GPTOSSTokenCounter, GroqCompletionProvider
+    from chronorag.adapters.groq_generation import GroqCompletionProvider
     from chronorag.adapters.selfgraph_ingestion import SelfGraphHydraDBProjection
+    from chronorag.evidence.contracts import TokenCounter
+    from chronorag.generation.contracts import CompletionProvider
     from chronorag.ingestion.pipeline import IngestionPipeline
     from chronorag.retrieval.dense import DenseRetriever
     from chronorag.retrieval.engines import GraphRetriever, LexicalRetriever
@@ -36,6 +38,8 @@ class Application:
         *,
         extractor: Extractor | None = None,
         extraction_version: str | None = None,
+        completion_provider: "CompletionProvider | None" = None,
+        token_counter: "TokenCounter | None" = None,
     ) -> None:
         from chronorag.adapters.sqlite_sources import SQLiteSources
 
@@ -46,11 +50,16 @@ class Application:
             raise ContractError("an injected extractor requires its version")
         self._extractor = extractor
         self._extraction_version = extraction_version
+        if (completion_provider is None) != (token_counter is None):
+            from chronorag.errors import ContractError
+
+            raise ContractError("an injected completion provider requires its token counter")
+        self._completion_provider = completion_provider
         self.sources = SQLiteSources(settings.ledger)
         self._projection: SelfGraphHydraDBProjection | None = None
         self._dense: DenseRetriever | None = None
         self._components: tuple[IngestionPipeline, LexicalRetriever, GraphRetriever] | None = None
-        self._counter: GPTOSSTokenCounter | None = None
+        self._counter: TokenCounter | None = token_counter
         self._groq: GroqCompletionProvider | None = None
 
     def _graph_components(self) -> "tuple[IngestionPipeline, LexicalRetriever, GraphRetriever]":
@@ -327,29 +336,35 @@ class Application:
                 raise ChronoRAGError(
                     ErrorCode.UNSUPPORTED, "path endpoints require graph retrieval"
                 )
-            try:
-                from chronorag.adapters.groq_generation import (
-                    GPTOSSTokenCounter,
-                    GroqCompletionProvider,
-                )
-            except ImportError as error:
-                raise ChronoRAGError(
-                    ErrorCode.UNSUPPORTED, "install the generation project extra"
-                ) from error
-            if not self.settings.groq_api_key.strip():
-                raise ChronoRAGError(ErrorCode.INVALID_INPUT, "set GROQ_API_KEY in the environment")
-            if self._counter is None:
-                task = asyncio.create_task(asyncio.to_thread(GPTOSSTokenCounter))
+            provider = self._completion_provider
+            if provider is None:
                 try:
-                    async with asyncio.timeout(budget.remaining_seconds):
-                        self._counter = await asyncio.shield(task)
-                except (TimeoutError, asyncio.CancelledError) as cancelled:
+                    from chronorag.adapters.groq_generation import (
+                        GPTOSSTokenCounter,
+                        GroqCompletionProvider,
+                    )
+                except ImportError as error:
+                    raise ChronoRAGError(
+                        ErrorCode.UNSUPPORTED, "install the generation project extra"
+                    ) from error
+                if not self.settings.groq_api_key.strip():
+                    raise ChronoRAGError(
+                        ErrorCode.INVALID_INPUT, "set GROQ_API_KEY in the environment"
+                    )
+                if self._counter is None:
+                    task = asyncio.create_task(asyncio.to_thread(GPTOSSTokenCounter))
                     try:
-                        await task
-                    finally:
-                        raise cancelled
-            if self._groq is None:
-                self._groq = GroqCompletionProvider(self.settings.groq_api_key, self._counter)
+                        async with asyncio.timeout(budget.remaining_seconds):
+                            self._counter = await asyncio.shield(task)
+                    except (TimeoutError, asyncio.CancelledError) as cancelled:
+                        try:
+                            await task
+                        finally:
+                            raise cancelled
+                if self._groq is None:
+                    self._groq = GroqCompletionProvider(self.settings.groq_api_key, self._counter)
+                provider = self._groq
+            assert self._counter is not None
             recorder.end(budget)
             processor = EvidenceProcessor(
                 self.sources,
@@ -360,7 +375,7 @@ class Application:
                 ),
             )
             generator = CitedGenerator(
-                self._groq,
+                provider,
                 max_output_tokens=generation_policy.max_output_tokens,
                 observe=recorder.completion,
             )
